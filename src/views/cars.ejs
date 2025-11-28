@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cars - RentCar Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'cars' }) %>
+
+    <main class="main-content">
+      <div class="page-header">
+        <h2>Cars</h2>
+        <button class="btn btn-primary" onclick="showAddCarModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Add Car
+        </button>
+      </div>
+
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="alert alert-success"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <div class="card">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Car</th>
+                <th>Plate</th>
+                <th>Category</th>
+                <th>Daily Price</th>
+                <th>Min Days</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (cars.length === 0) { %>
+                <tr>
+                  <td colspan="8" style="text-align: center; padding: 2rem; color: #6b7280;">
+                    No cars registered yet
+                  </td>
+                </tr>
+              <% } else { %>
+                <% cars.forEach(car => { %>
+                  <tr>
+                    <td class="mono">#<%= car.id %></td>
+                    <td><strong><%= car.brand %></strong> <%= car.model %> (<%= car.year %>)</td>
+                    <td class="mono"><%= car.plate_number %></td>
+                    <td><%= car.category %></td>
+                    <td>$<%= car.daily_price.toFixed(2) %></td>
+                    <td><%= car.min_days %></td>
+                    <td>
+                      <span class="badge badge-<%= car.status === 'available' ? 'success' : car.status === 'rented' ? 'warning' : car.status === 'maintenance' ? 'gray' : 'danger' %>">
+                        <%= car.status %>
+                      </span>
+                    </td>
+                    <td class="actions">
+                      <button class="btn btn-secondary btn-sm" onclick="showEditCarModal(<%= JSON.stringify(car) %>)">Edit</button>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add Car Modal -->
+  <div id="addCarModal" class="modal-overlay" style="display: none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add New Car</h3>
+        <button class="btn btn-icon" onclick="hideAddCarModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form method="POST" action="/cars/add">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Brand</label>
+              <input type="text" name="brand" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Model</label>
+              <input type="text" name="model" class="form-input" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Year</label>
+              <input type="number" name="year" class="form-input" min="1900" max="2030" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Plate Number</label>
+              <input type="text" name="plate_number" class="form-input" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Category</label>
+              <select name="category" class="form-select" required>
+                <option value="">Select category</option>
+                <option value="economy">Economy</option>
+                <option value="compact">Compact</option>
+                <option value="midsize">Midsize</option>
+                <option value="fullsize">Full Size</option>
+                <option value="luxury">Luxury</option>
+                <option value="suv">SUV</option>
+                <option value="van">Van</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Daily Price ($)</label>
+              <input type="number" name="daily_price" class="form-input" step="0.01" min="0" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Minimum Days</label>
+              <input type="number" name="min_days" class="form-input" value="1" min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select name="status" class="form-select">
+                <option value="available">Available</option>
+                <option value="maintenance">Maintenance</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="hideAddCarModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Car</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Car Modal -->
+  <div id="editCarModal" class="modal-overlay" style="display: none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Edit Car</h3>
+        <button class="btn btn-icon" onclick="hideEditCarModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form method="POST" action="/cars/edit" id="editCarForm">
+        <input type="hidden" name="id" id="editCarId">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Brand</label>
+              <input type="text" name="brand" id="editCarBrand" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Model</label>
+              <input type="text" name="model" id="editCarModel" class="form-input" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Year</label>
+              <input type="number" name="year" id="editCarYear" class="form-input" min="1900" max="2030" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Plate Number</label>
+              <input type="text" name="plate_number" id="editCarPlate" class="form-input" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Category</label>
+              <select name="category" id="editCarCategory" class="form-select" required>
+                <option value="economy">Economy</option>
+                <option value="compact">Compact</option>
+                <option value="midsize">Midsize</option>
+                <option value="fullsize">Full Size</option>
+                <option value="luxury">Luxury</option>
+                <option value="suv">SUV</option>
+                <option value="van">Van</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Daily Price ($)</label>
+              <input type="number" name="daily_price" id="editCarPrice" class="form-input" step="0.01" min="0" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Minimum Days</label>
+              <input type="number" name="min_days" id="editCarMinDays" class="form-input" min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select name="status" id="editCarStatus" class="form-select">
+                <option value="available">Available</option>
+                <option value="rented">Rented</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="damaged">Damaged</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="hideEditCarModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function showAddCarModal() {
+      document.getElementById('addCarModal').style.display = 'flex';
+    }
+    function hideAddCarModal() {
+      document.getElementById('addCarModal').style.display = 'none';
+    }
+    function showEditCarModal(car) {
+      document.getElementById('editCarId').value = car.id;
+      document.getElementById('editCarBrand').value = car.brand;
+      document.getElementById('editCarModel').value = car.model;
+      document.getElementById('editCarYear').value = car.year;
+      document.getElementById('editCarPlate').value = car.plate_number;
+      document.getElementById('editCarCategory').value = car.category;
+      document.getElementById('editCarPrice').value = car.daily_price;
+      document.getElementById('editCarMinDays').value = car.min_days;
+      document.getElementById('editCarStatus').value = car.status;
+      document.getElementById('editCarModal').style.display = 'flex';
+    }
+    function hideEditCarModal() {
+      document.getElementById('editCarModal').style.display = 'none';
+    }
+  </script>
+</body>
+</html>

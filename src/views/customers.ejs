@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customers - RentCar Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'customers' }) %>
+
+    <main class="main-content">
+      <div class="page-header">
+        <h2>Customers</h2>
+        <button class="btn btn-primary" onclick="showAddCustomerModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Add Customer
+        </button>
+      </div>
+
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="alert alert-success"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <div class="card">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Country</th>
+                <th>License #</th>
+                <th>Registered</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (customers.length === 0) { %>
+                <tr>
+                  <td colspan="7" style="text-align: center; padding: 2rem; color: #6b7280;">
+                    No customers registered yet
+                  </td>
+                </tr>
+              <% } else { %>
+                <% customers.forEach(customer => { %>
+                  <tr>
+                    <td class="mono">#<%= customer.id %></td>
+                    <td><strong><%= customer.name %></strong></td>
+                    <td><%= customer.phone %></td>
+                    <td><%= customer.email || '-' %></td>
+                    <td><%= customer.country || '-' %></td>
+                    <td class="mono"><%= customer.license_number %></td>
+                    <td><%= new Date(customer.created_at).toLocaleDateString() %></td>
+                  </tr>
+                <% }) %>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add Customer Modal -->
+  <div id="addCustomerModal" class="modal-overlay" style="display: none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add New Customer</h3>
+        <button class="btn btn-icon" onclick="hideAddCustomerModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form method="POST" action="/customers/add">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Full Name</label>
+            <input type="text" name="name" class="form-input" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Phone</label>
+              <input type="tel" name="phone" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" name="email" class="form-input">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Country</label>
+              <input type="text" name="country" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label required">License Number</label>
+              <input type="text" name="license_number" class="form-input" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="hideAddCustomerModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function showAddCustomerModal() {
+      document.getElementById('addCustomerModal').style.display = 'flex';
+    }
+    function hideAddCustomerModal() {
+      document.getElementById('addCustomerModal').style.display = 'none';
+    }
+  </script>
+</body>
+</html>

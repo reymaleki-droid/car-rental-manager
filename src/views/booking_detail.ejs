@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking #<%= booking.id %> - RentCar Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'bookings' }) %>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <a href="/bookings" style="font-size: 0.875rem; color: #6b7280;">&larr; Back to Bookings</a>
+          <h2 style="margin-top: 0.5rem;">Booking #<%= booking.id %></h2>
+        </div>
+        <div class="actions">
+          <% if (booking.status === 'active') { %>
+            <form method="POST" action="/booking/<%= booking.id %>/status" style="display: inline;">
+              <input type="hidden" name="status" value="completed">
+              <button type="submit" class="btn btn-primary">Mark Complete</button>
+            </form>
+            <form method="POST" action="/booking/<%= booking.id %>/status" style="display: inline;">
+              <input type="hidden" name="status" value="cancelled">
+              <button type="submit" class="btn btn-secondary">Cancel Booking</button>
+            </form>
+          <% } %>
+          <button class="btn btn-danger" onclick="showDamageModal()">Report Damage</button>
+        </div>
+      </div>
+
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="alert alert-success"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <div class="detail-grid">
+        <div class="detail-section">
+          <div class="detail-section-header">Booking Information</div>
+          <div class="detail-section-body">
+            <div class="detail-row">
+              <span class="detail-label">Status</span>
+              <span class="detail-value">
+                <span class="badge badge-<%= booking.status === 'active' ? 'success' : booking.status === 'completed' ? 'info' : 'gray' %>">
+                  <%= booking.status %>
+                </span>
+              </span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Start Date</span>
+              <span class="detail-value"><%= new Date(booking.start_datetime).toLocaleString() %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">End Date</span>
+              <span class="detail-value"><%= new Date(booking.end_datetime).toLocaleString() %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Pickup Location</span>
+              <span class="detail-value"><%= booking.pickup_location || '-' %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Drop-off Location</span>
+              <span class="detail-value"><%= booking.dropoff_location || '-' %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Total Price</span>
+              <span class="detail-value" style="font-size: 1.25rem; font-weight: 600;">$<%= booking.total_price.toFixed(2) %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Deposit</span>
+              <span class="detail-value">$<%= (booking.deposit_amount || 0).toFixed(2) %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Created</span>
+              <span class="detail-value"><%= new Date(booking.created_at).toLocaleString() %></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-header">Customer</div>
+          <div class="detail-section-body">
+            <div class="detail-row">
+              <span class="detail-label">Name</span>
+              <span class="detail-value"><%= booking.customer_name %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Phone</span>
+              <span class="detail-value"><%= booking.customer_phone %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Email</span>
+              <span class="detail-value"><%= booking.customer_email || '-' %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">License Number</span>
+              <span class="detail-value mono"><%= booking.license_number %></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-header">Vehicle</div>
+          <div class="detail-section-body">
+            <div class="detail-row">
+              <span class="detail-label">Car</span>
+              <span class="detail-value"><%= booking.brand %> <%= booking.model %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Plate Number</span>
+              <span class="detail-value mono"><%= booking.plate_number %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Category</span>
+              <span class="detail-value"><%= booking.category %></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Daily Rate</span>
+              <span class="detail-value">$<%= booking.daily_price.toFixed(2) %></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-header">Damage Reports (<%= damages.length %>)</div>
+          <div class="detail-section-body">
+            <% if (damages.length === 0) { %>
+              <div style="text-align: center; padding: 1rem; color: #6b7280;">
+                No damage reports
+              </div>
+            <% } else { %>
+              <div class="timeline">
+                <% damages.forEach(damage => { %>
+                  <div class="timeline-item <%= damage.status === 'reported' ? 'warning' : damage.status === 'paid' ? 'success' : '' %>">
+                    <div class="timeline-content">
+                      <div class="timeline-title">
+                        <%= damage.type %>
+                        <span class="badge badge-<%= damage.status === 'reported' ? 'warning' : damage.status === 'under_review' ? 'info' : damage.status === 'resolved' ? 'success' : 'gray' %>" style="margin-left: 0.5rem;">
+                          <%= damage.status %>
+                        </span>
+                      </div>
+                      <div class="timeline-date"><%= new Date(damage.created_at).toLocaleString() %></div>
+                      <% if (damage.description) { %>
+                        <div class="timeline-description"><%= damage.description %></div>
+                      <% } %>
+                      <% if (damage.amount > 0) { %>
+                        <div style="margin-top: 0.5rem; font-weight: 600;">Amount: $<%= damage.amount.toFixed(2) %></div>
+                      <% } %>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Damage Report Modal -->
+  <div id="damageModal" class="modal-overlay" style="display: none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Report Damage</h3>
+        <button class="btn btn-icon" onclick="hideDamageModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form method="POST" action="/booking/<%= booking.id %>/damage">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">Damage Type</label>
+            <select name="type" class="form-select" required>
+              <option value="">Select type</option>
+              <option value="scratch">Scratch</option>
+              <option value="dent">Dent</option>
+              <option value="broken_window">Broken Window</option>
+              <option value="flat_tire">Flat Tire</option>
+              <option value="interior_damage">Interior Damage</option>
+              <option value="mechanical">Mechanical Issue</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-textarea" placeholder="Describe the damage in detail..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Estimated Cost ($)</label>
+              <input type="number" name="amount" class="form-input" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Photo URL</label>
+              <input type="url" name="photo_url" class="form-input" placeholder="https://...">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="hideDamageModal()">Cancel</button>
+          <button type="submit" class="btn btn-danger">Submit Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function showDamageModal() {
+      document.getElementById('damageModal').style.display = 'flex';
+    }
+    function hideDamageModal() {
+      document.getElementById('damageModal').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
