@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - RentOS Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'maintenance' }) %>
+    
+    <main class="main-content">
+      <div class="page-header">
+        <h2><%= title %></h2>
+      </div>
+
+      <% if (error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <div class="card">
+        <div class="card-body">
+          <form method="POST" action="<%= record && record.id ? '/maintenance/' + record.id : '/maintenance' %>">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label required">Car</label>
+                <select name="car_id" class="form-select" required data-testid="select-car" <%= record && record.id ? 'disabled' : '' %>>
+                  <option value="">Select a car</option>
+                  <% cars.forEach(car => { %>
+                    <option value="<%= car.id %>" <%= record && record.car_id == car.id ? 'selected' : '' %>>
+                      <%= car.brand %> <%= car.model %> (<%= car.plate_number %>)
+                    </option>
+                  <% }) %>
+                </select>
+                <% if (record && record.id) { %>
+                  <input type="hidden" name="car_id" value="<%= record.car_id %>">
+                <% } %>
+              </div>
+              <div class="form-group">
+                <label class="form-label required">Type</label>
+                <select name="type" class="form-select" required data-testid="select-type">
+                  <% types.forEach(t => { %>
+                    <option value="<%= t %>" <%= record && record.type === t ? 'selected' : '' %>><%= t %></option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select" data-testid="select-status">
+                  <% statuses.forEach(s => { %>
+                    <option value="<%= s %>" <%= record && record.status === s ? 'selected' : '' %>><%= s %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Scheduled Date</label>
+                <input type="date" name="scheduled_date" class="form-input" value="<%= record ? record.scheduled_date : '' %>" data-testid="input-scheduled-date">
+              </div>
+            </div>
+
+            <% if (record && record.id) { %>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Completed Date</label>
+                <input type="date" name="completed_date" class="form-input" value="<%= record.completed_date || '' %>" data-testid="input-completed-date">
+              </div>
+            </div>
+            <% } %>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Odometer (km)</label>
+                <input type="number" name="odometer" class="form-input" value="<%= record ? record.odometer : '' %>" data-testid="input-odometer">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Cost ($)</label>
+                <input type="number" step="0.01" name="cost" class="form-input" value="<%= record ? record.cost : '0' %>" data-testid="input-cost">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Notes</label>
+              <textarea name="notes" class="form-textarea" rows="3" data-testid="input-notes"><%= record ? record.notes : '' %></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" data-testid="button-save"><%= record && record.id ? 'Update Record' : 'Create Record' %></button>
+              <a href="/maintenance" class="btn btn-secondary" data-testid="button-cancel">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

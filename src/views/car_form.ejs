@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - RentOS Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'cars' }) %>
+    
+    <main class="main-content">
+      <div class="page-header">
+        <h2><%= title %></h2>
+      </div>
+
+      <% if (error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <div class="card">
+        <div class="card-body">
+          <form method="POST" action="<%= car && car.id ? '/cars/' + car.id + '/edit' : '/cars/add' %>">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label required">Brand</label>
+                <input type="text" name="brand" class="form-input" value="<%= car ? car.brand : '' %>" required data-testid="input-brand">
+              </div>
+              <div class="form-group">
+                <label class="form-label required">Model</label>
+                <input type="text" name="model" class="form-input" value="<%= car ? car.model : '' %>" required data-testid="input-model">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label required">Year</label>
+                <input type="number" name="year" class="form-input" value="<%= car ? car.year : new Date().getFullYear() %>" min="1900" max="2030" required data-testid="input-year">
+              </div>
+              <div class="form-group">
+                <label class="form-label required">Plate Number</label>
+                <input type="text" name="plate_number" class="form-input" value="<%= car ? car.plate_number : '' %>" required data-testid="input-plate">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label required">Category</label>
+                <input type="text" name="category" class="form-input" value="<%= car ? car.category : '' %>" required placeholder="e.g., Economy, SUV, Luxury" data-testid="input-category">
+              </div>
+              <div class="form-group">
+                <label class="form-label required">Daily Price ($)</label>
+                <input type="number" name="daily_base_price" class="form-input" step="0.01" min="0" value="<%= car ? (car.daily_base_price || car.daily_price || '') : '' %>" required data-testid="input-price">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Branch</label>
+                <select name="branch_id" class="form-select" data-testid="select-branch">
+                  <option value="">No branch assigned</option>
+                  <% branches.forEach(b => { %>
+                    <option value="<%= b.id %>" <%= car && car.branch_id == b.id ? 'selected' : '' %>><%= b.name %> (<%= b.code %>)</option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select" data-testid="select-status">
+                  <% statuses.forEach(s => { %>
+                    <option value="<%= s %>" <%= car && car.status === s ? 'selected' : (s === 'AVAILABLE' && !car ? 'selected' : '') %>><%= s %></option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" data-testid="button-save"><%= car && car.id ? 'Update Car' : 'Add Car' %></button>
+              <a href="/cars" class="btn btn-secondary" data-testid="button-cancel">Cancel</a>
+              <% if (car && car.id) { %>
+                <form action="/cars/<%= car.id %>/delete" method="POST" style="display:inline; margin-left: auto" onsubmit="return confirm('Are you sure you want to delete this car?')">
+                  <button type="submit" class="btn btn-danger" data-testid="button-delete">Delete Car</button>
+                </form>
+              <% } %>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

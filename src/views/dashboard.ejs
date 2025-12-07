@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard - RentCar Admin</title>
+  <title>Dashboard - RentOS Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
@@ -16,32 +16,41 @@
     <main class="main-content">
       <div class="page-header">
         <h2>Dashboard</h2>
-        <span style="color: #6b7280; font-size: 0.875rem;">Welcome back, admin</span>
+        <span style="color: #6b7280; font-size: 0.875rem;">RentOS v2</span>
       </div>
 
       <div class="stats-grid">
-        <div class="stat-card">
-          <div class="label">Total Cars</div>
+        <div class="stat-card" data-testid="stat-total-cars">
+          <div class="label">Total Fleet</div>
           <div class="value"><%= stats.totalCars %></div>
           <div class="subtext"><%= stats.availableCars %> available</div>
         </div>
-
-        <div class="stat-card">
+        <div class="stat-card" data-testid="stat-active-bookings">
           <div class="label">Active Bookings</div>
           <div class="value"><%= stats.activeBookings %></div>
-          <div class="subtext"><%= stats.totalBookings %> total bookings</div>
+          <div class="subtext"><%= stats.totalBookings %> total</div>
         </div>
-
-        <div class="stat-card">
-          <div class="label">Est. Revenue</div>
-          <div class="value">$<%= stats.revenue.toLocaleString() %></div>
-          <div class="subtext">From completed bookings</div>
+        <div class="stat-card" data-testid="stat-revenue">
+          <div class="label">Revenue</div>
+          <div class="value">$<%= stats.revenue.toFixed(2) %></div>
+          <div class="subtext">from bookings</div>
         </div>
-
-        <div class="stat-card">
-          <div class="label">Total Customers</div>
+        <div class="stat-card" data-testid="stat-customers">
+          <div class="label">Customers</div>
           <div class="value"><%= stats.totalCustomers %></div>
-          <div class="subtext">Registered customers</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" data-testid="stat-pending-fines">
+          <div class="label">Pending Fines</div>
+          <div class="value"><%= stats.pendingFines %></div>
+          <div class="subtext"><a href="/fines?status=PENDING">View all</a></div>
+        </div>
+        <div class="stat-card" data-testid="stat-in-workshop">
+          <div class="label">In Workshop</div>
+          <div class="value"><%= stats.inWorkshop %></div>
+          <div class="subtext"><a href="/maintenance?status=IN_WORKSHOP">View all</a></div>
         </div>
       </div>
 
@@ -54,7 +63,7 @@
                 <th>ID</th>
                 <th>Customer</th>
                 <th>Car</th>
-                <th>Dates</th>
+                <th>Branch</th>
                 <th>Total</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -63,28 +72,25 @@
             <tbody>
               <% if (recentBookings.length === 0) { %>
                 <tr>
-                  <td colspan="7" style="text-align: center; padding: 2rem; color: #6b7280;">
-                    No bookings yet
-                  </td>
+                  <td colspan="7" class="empty-state">No bookings yet</td>
                 </tr>
               <% } else { %>
                 <% recentBookings.forEach(booking => { %>
-                  <tr>
+                  <tr data-testid="row-booking-<%= booking.id %>">
                     <td class="mono">#<%= booking.id %></td>
                     <td><%= booking.customer_name %></td>
                     <td><%= booking.brand %> <%= booking.model %></td>
-                    <td>
-                      <%= new Date(booking.start_datetime).toLocaleDateString() %> - 
-                      <%= new Date(booking.end_datetime).toLocaleDateString() %>
-                    </td>
+                    <td><%= booking.branch_name || '-' %></td>
                     <td>$<%= booking.total_price.toFixed(2) %></td>
                     <td>
-                      <span class="badge badge-<%= booking.status === 'active' ? 'success' : booking.status === 'completed' ? 'info' : 'gray' %>">
-                        <%= booking.status %>
-                      </span>
+                      <span class="badge <%= 
+                        booking.status === 'COMPLETED' ? 'badge-success' : 
+                        booking.status === 'ACTIVE' || booking.status === 'CONFIRMED' ? 'badge-info' : 
+                        booking.status === 'CANCELLED' || booking.status === 'OVERDUE' ? 'badge-danger' : 'badge-gray' 
+                      %>"><%= booking.status %></span>
                     </td>
                     <td>
-                      <a href="/booking/<%= booking.id %>" class="btn btn-secondary btn-sm">View</a>
+                      <a href="/booking/<%= booking.id %>" class="btn btn-secondary btn-sm" data-testid="button-view-<%= booking.id %>">View</a>
                     </td>
                   </tr>
                 <% }) %>

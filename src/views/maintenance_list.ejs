@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maintenance - RentOS Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'maintenance' }) %>
+    
+    <main class="main-content">
+      <% if (success) { %>
+        <div class="alert alert-success"><%= success %></div>
+      <% } %>
+      <% if (error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <div class="page-header">
+        <h2>Maintenance Records</h2>
+        <a href="/maintenance/new" class="btn btn-primary" data-testid="button-add-maintenance">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          New Record
+        </a>
+      </div>
+
+      <div class="card" style="margin-bottom: 1.5rem">
+        <div class="card-body">
+          <form method="GET" action="/maintenance" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end">
+            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 150px">
+              <label class="form-label">Status</label>
+              <select name="status" class="form-select" data-testid="filter-status">
+                <option value="">All Statuses</option>
+                <% statuses.forEach(s => { %>
+                  <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 150px">
+              <label class="form-label">Type</label>
+              <select name="type" class="form-select" data-testid="filter-type">
+                <option value="">All Types</option>
+                <% types.forEach(t => { %>
+                  <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 150px">
+              <label class="form-label">Branch</label>
+              <select name="branch_id" class="form-select" data-testid="filter-branch">
+                <option value="">All Branches</option>
+                <% branches.forEach(b => { %>
+                  <option value="<%= b.id %>" <%= filters.branch_id == b.id ? 'selected' : '' %>><%= b.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-secondary" data-testid="button-filter">Filter</button>
+            <a href="/maintenance" class="btn btn-secondary" data-testid="button-clear">Clear</a>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Car</th>
+                <th>Branch</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Scheduled</th>
+                <th>Cost</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (records.length === 0) { %>
+                <tr>
+                  <td colspan="7" class="empty-state">No maintenance records found</td>
+                </tr>
+              <% } else { %>
+                <% records.forEach(record => { %>
+                  <tr data-testid="row-maintenance-<%= record.id %>">
+                    <td>
+                      <strong><%= record.brand %> <%= record.model %></strong><br>
+                      <span class="mono" style="font-size: 0.75rem; color: var(--gray-500)"><%= record.plate_number %></span>
+                    </td>
+                    <td><%= record.branch_name || '-' %></td>
+                    <td>
+                      <span class="badge <%= record.type === 'ACCIDENT' ? 'badge-danger' : record.type === 'REPAIR' ? 'badge-warning' : 'badge-info' %>">
+                        <%= record.type %>
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge <%= record.status === 'COMPLETED' ? 'badge-success' : record.status === 'IN_WORKSHOP' ? 'badge-warning' : 'badge-gray' %>">
+                        <%= record.status %>
+                      </span>
+                    </td>
+                    <td><%= record.scheduled_date || '-' %></td>
+                    <td>$<%= (record.cost || 0).toFixed(2) %></td>
+                    <td class="actions">
+                      <% if (record.status === 'PLANNED') { %>
+                        <form action="/maintenance/<%= record.id %>/start-workshop" method="POST" style="display:inline">
+                          <button type="submit" class="btn btn-sm btn-primary" data-testid="button-start-workshop-<%= record.id %>">Start</button>
+                        </form>
+                      <% } %>
+                      <% if (record.status === 'IN_WORKSHOP') { %>
+                        <form action="/maintenance/<%= record.id %>/complete" method="POST" style="display:inline">
+                          <button type="submit" class="btn btn-sm btn-primary" data-testid="button-complete-<%= record.id %>">Complete</button>
+                        </form>
+                      <% } %>
+                      <a href="/maintenance/<%= record.id %>/edit" class="btn btn-sm btn-secondary" data-testid="button-edit-<%= record.id %>">Edit</a>
+                      <form action="/maintenance/<%= record.id %>/delete" method="POST" style="display:inline" onsubmit="return confirm('Delete this record?')">
+                        <button type="submit" class="btn btn-sm btn-danger" data-testid="button-delete-<%= record.id %>">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

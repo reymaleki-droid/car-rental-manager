@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Branches - RentOS Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'branches' }) %>
+    
+    <main class="main-content">
+      <% if (success) { %>
+        <div class="alert alert-success"><%= success %></div>
+      <% } %>
+      <% if (error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <div class="page-header">
+        <h2>Branches</h2>
+        <a href="/branches/new" class="btn btn-primary" data-testid="button-add-branch">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Add Branch
+        </a>
+      </div>
+
+      <div class="card">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>City</th>
+                <th>Address</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (branches.length === 0) { %>
+                <tr>
+                  <td colspan="5" class="empty-state">No branches found</td>
+                </tr>
+              <% } else { %>
+                <% branches.forEach(branch => { %>
+                  <tr data-testid="row-branch-<%= branch.id %>">
+                    <td><span class="badge badge-info mono"><%= branch.code %></span></td>
+                    <td><strong><%= branch.name %></strong></td>
+                    <td><%= branch.city %></td>
+                    <td><%= branch.address || '-' %></td>
+                    <td class="actions">
+                      <a href="/branches/<%= branch.id %>/edit" class="btn btn-sm btn-secondary" data-testid="button-edit-branch-<%= branch.id %>">Edit</a>
+                      <form action="/branches/<%= branch.id %>/delete" method="POST" style="display:inline" onsubmit="return confirm('Delete this branch?')">
+                        <button type="submit" class="btn btn-sm btn-danger" data-testid="button-delete-branch-<%= branch.id %>">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

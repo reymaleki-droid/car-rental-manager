@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - RentOS Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'fines' }) %>
+    
+    <main class="main-content">
+      <div class="page-header">
+        <h2><%= title %></h2>
+      </div>
+
+      <% if (error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <div class="card">
+        <div class="card-body">
+          <form method="POST" action="<%= fine && fine.id ? '/fines/' + fine.id : '/fines' %>">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label required">Customer</label>
+                <select name="customer_id" class="form-select" required data-testid="select-customer">
+                  <option value="">Select a customer</option>
+                  <% customers.forEach(c => { %>
+                    <option value="<%= c.id %>" <%= fine && fine.customer_id == c.id ? 'selected' : '' %>>
+                      <%= c.display_name || c.full_name || c.name %> (<%= c.phone %>)
+                    </option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label required">Car</label>
+                <select name="car_id" class="form-select" required data-testid="select-car">
+                  <option value="">Select a car</option>
+                  <% cars.forEach(car => { %>
+                    <option value="<%= car.id %>" <%= fine && fine.car_id == car.id ? 'selected' : '' %>>
+                      <%= car.brand %> <%= car.model %> (<%= car.plate_number %>)
+                    </option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Linked Booking</label>
+                <select name="booking_id" class="form-select" data-testid="select-booking">
+                  <option value="">No booking linked</option>
+                  <% bookings.forEach(b => { %>
+                    <option value="<%= b.id %>" <%= fine && fine.booking_id == b.id ? 'selected' : '' %>>
+                      #<%= b.id %> - <%= b.customer_name %> (<%= b.plate_number %>)
+                    </option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label required">Fine Type</label>
+                <input type="text" name="fine_type" class="form-input" value="<%= fine ? fine.fine_type : '' %>" required placeholder="e.g., Speeding, Parking" data-testid="input-fine-type">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Authority Name</label>
+                <input type="text" name="authority_name" class="form-input" value="<%= fine ? fine.authority_name : '' %>" placeholder="e.g., Traffic Police" data-testid="input-authority">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Fine Date</label>
+                <input type="date" name="fine_date" class="form-input" value="<%= fine ? fine.fine_date : '' %>" data-testid="input-fine-date">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label required">Amount ($)</label>
+                <input type="number" step="0.01" name="amount" class="form-input" value="<%= fine ? fine.amount : '' %>" required data-testid="input-amount">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select" data-testid="select-status">
+                  <% statuses.forEach(s => { %>
+                    <option value="<%= s %>" <%= fine && fine.status === s ? 'selected' : '' %>><%= s %></option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Document URL</label>
+              <input type="url" name="document_url" class="form-input" value="<%= fine ? fine.document_url : '' %>" placeholder="https://..." data-testid="input-document-url">
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" data-testid="button-save"><%= fine && fine.id ? 'Update Fine' : 'Create Fine' %></button>
+              <a href="/fines" class="btn btn-secondary" data-testid="button-cancel">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

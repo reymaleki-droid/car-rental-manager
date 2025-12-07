@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - RentOS Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'branches' }) %>
+    
+    <main class="main-content">
+      <div class="page-header">
+        <h2><%= title %></h2>
+      </div>
+
+      <% if (error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+
+      <div class="card">
+        <div class="card-body">
+          <form method="POST" action="<%= branch && branch.id ? '/branches/' + branch.id : '/branches' %>">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label required">Branch Name</label>
+                <input type="text" name="name" class="form-input" value="<%= branch ? branch.name : '' %>" required data-testid="input-branch-name">
+              </div>
+              <div class="form-group">
+                <label class="form-label required">Code</label>
+                <input type="text" name="code" class="form-input" value="<%= branch ? branch.code : '' %>" required maxlength="10" style="text-transform: uppercase" data-testid="input-branch-code">
+                <small style="color: var(--gray-500)">Short unique identifier (e.g., MAIN, DXB1)</small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label required">City</label>
+                <input type="text" name="city" class="form-input" value="<%= branch ? branch.city : '' %>" required data-testid="input-branch-city">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Address</label>
+              <textarea name="address" class="form-textarea" rows="2" data-testid="input-branch-address"><%= branch ? branch.address : '' %></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" data-testid="button-save-branch"><%= branch && branch.id ? 'Update Branch' : 'Create Branch' %></button>
+              <a href="/branches" class="btn btn-secondary" data-testid="button-cancel">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

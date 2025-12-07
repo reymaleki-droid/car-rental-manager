@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports - RentOS Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="layout">
+    <%- include('partials/sidebar', { active: 'reports' }) %>
+    
+    <main class="main-content">
+      <div class="page-header">
+        <h2>Reports & Analytics</h2>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" data-testid="stat-revenue-30d">
+          <div class="label">Revenue (Last 30 Days)</div>
+          <div class="value">$<%= totalRevenue30Days.toFixed(2) %></div>
+        </div>
+        <div class="stat-card" data-testid="stat-total-cars">
+          <div class="label">Fleet Size</div>
+          <div class="value"><%= fleetStats.total_cars %></div>
+          <div class="subtext"><%= fleetStats.available_count %> available</div>
+        </div>
+        <div class="stat-card" data-testid="stat-pending-fines">
+          <div class="label">Pending Fines</div>
+          <div class="value"><%= finesStats.pending_count || 0 %></div>
+          <div class="subtext">$<%= finesStats.total_amount.toFixed(2) %> total</div>
+        </div>
+        <div class="stat-card" data-testid="stat-maintenance">
+          <div class="label">In Workshop</div>
+          <div class="value"><%= maintenanceStats.in_workshop_count || 0 %></div>
+          <div class="subtext">$<%= maintenanceStats.total_cost.toFixed(2) %> spent</div>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-section">
+          <div class="detail-section-header">Revenue by Branch</div>
+          <div class="detail-section-body">
+            <% if (revenueByBranch.length === 0) { %>
+              <p class="empty-state">No data available</p>
+            <% } else { %>
+              <% revenueByBranch.forEach(branch => { %>
+                <div class="detail-row">
+                  <span class="detail-label"><%= branch.branch_name %></span>
+                  <span class="detail-value">$<%= branch.revenue.toFixed(2) %> (<%= branch.booking_count %> bookings)</span>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-header">Fleet Status</div>
+          <div class="detail-section-body">
+            <div class="detail-row">
+              <span class="detail-label">Available</span>
+              <span class="detail-value"><span class="badge badge-success"><%= fleetStats.available_count || 0 %></span></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Booked</span>
+              <span class="detail-value"><span class="badge badge-info"><%= fleetStats.booked_count || 0 %></span></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">In Workshop</span>
+              <span class="detail-value"><span class="badge badge-warning"><%= fleetStats.workshop_count || 0 %></span></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Accident</span>
+              <span class="detail-value"><span class="badge badge-danger"><%= fleetStats.accident_count || 0 %></span></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Idle</span>
+              <span class="detail-value"><span class="badge badge-gray"><%= fleetStats.idle_count || 0 %></span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-grid" style="margin-top: 1.5rem">
+        <div class="detail-section">
+          <div class="detail-section-header">Top 5 Cars by Revenue</div>
+          <div class="detail-section-body">
+            <% if (topCarsByRevenue.length === 0) { %>
+              <p class="empty-state">No data available</p>
+            <% } else { %>
+              <% topCarsByRevenue.forEach((car, index) => { %>
+                <div class="detail-row">
+                  <span class="detail-label">
+                    <strong><%= index + 1 %>.</strong> <%= car.car_name %>
+                    <br><span class="mono" style="font-size: 0.75rem; color: var(--gray-500)"><%= car.plate_number %></span>
+                  </span>
+                  <span class="detail-value">$<%= car.revenue.toFixed(2) %></span>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-header">Top 5 Cars by Utilization</div>
+          <div class="detail-section-body">
+            <% if (topCarsByUtilization.length === 0) { %>
+              <p class="empty-state">No data available</p>
+            <% } else { %>
+              <% topCarsByUtilization.forEach((car, index) => { %>
+                <div class="detail-row">
+                  <span class="detail-label">
+                    <strong><%= index + 1 %>.</strong> <%= car.car_name %>
+                    <br><span class="mono" style="font-size: 0.75rem; color: var(--gray-500)"><%= car.plate_number %></span>
+                  </span>
+                  <span class="detail-value">
+                    <%= car.utilization_percent || 0 %>%
+                    <br><span style="font-size: 0.75rem; color: var(--gray-500)"><%= car.booked_days %> days</span>
+                  </span>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-grid" style="margin-top: 1.5rem">
+        <div class="detail-section">
+          <div class="detail-section-header">Monthly Revenue (Last 6 Months)</div>
+          <div class="detail-section-body">
+            <% if (monthlyRevenue.length === 0) { %>
+              <p class="empty-state">No data available</p>
+            <% } else { %>
+              <% monthlyRevenue.forEach(month => { %>
+                <div class="detail-row">
+                  <span class="detail-label"><%= month.month %></span>
+                  <span class="detail-value">$<%= month.revenue.toFixed(2) %> (<%= month.booking_count %> bookings)</span>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-header">Bookings by Status</div>
+          <div class="detail-section-body">
+            <% if (bookingsByStatus.length === 0) { %>
+              <p class="empty-state">No bookings yet</p>
+            <% } else { %>
+              <% bookingsByStatus.forEach(status => { %>
+                <div class="detail-row">
+                  <span class="detail-label">
+                    <span class="badge <%= 
+                      status.status === 'COMPLETED' ? 'badge-success' : 
+                      status.status === 'ACTIVE' ? 'badge-info' : 
+                      status.status === 'CANCELLED' ? 'badge-danger' : 
+                      status.status === 'OVERDUE' ? 'badge-danger' : 'badge-gray' 
+                    %>"><%= status.status %></span>
+                  </span>
+                  <span class="detail-value"><%= status.count %></span>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section" style="margin-top: 1.5rem">
+        <div class="detail-section-header">Fines Summary</div>
+        <div class="detail-section-body">
+          <div class="detail-row">
+            <span class="detail-label">Total Fines</span>
+            <span class="detail-value"><%= finesStats.total_fines %></span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Total Amount</span>
+            <span class="detail-value">$<%= finesStats.total_amount.toFixed(2) %></span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Pending</span>
+            <span class="detail-value"><span class="badge badge-warning"><%= finesStats.pending_count || 0 %></span></span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Paid</span>
+            <span class="detail-value"><span class="badge badge-success"><%= finesStats.paid_count || 0 %></span></span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
