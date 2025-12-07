@@ -17,6 +17,55 @@ const dbPath = path.join(__dirname, "..", "rentcar.db");
 const db = new Database(dbPath);
 db.pragma("foreign_keys = ON");
 
+function runMigrations() {
+  const addColumnIfMissing = (table: string, column: string, type: string, defaultValue?: string) => {
+    try {
+      const tableInfo = db.prepare(`PRAGMA table_info(${table})`).all() as any[];
+      if (tableInfo.length === 0) return;
+      const hasColumn = tableInfo.some((col: any) => col.name === column);
+      if (!hasColumn) {
+        console.log(`Running migration: adding ${table}.${column}`);
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+        if (defaultValue !== undefined) {
+          db.exec(`UPDATE ${table} SET ${column} = ${defaultValue} WHERE ${column} IS NULL`);
+        }
+      }
+    } catch (err) {
+      console.log(`Migration skipped for ${table}.${column}:`, err);
+    }
+  };
+
+  const renameColumnIfExists = (table: string, oldCol: string, newCol: string) => {
+    try {
+      const tableInfo = db.prepare(`PRAGMA table_info(${table})`).all() as any[];
+      if (tableInfo.length === 0) return;
+      const hasOld = tableInfo.some((col: any) => col.name === oldCol);
+      const hasNew = tableInfo.some((col: any) => col.name === newCol);
+      if (hasOld && !hasNew) {
+        console.log(`Running migration: ${table}.${oldCol} -> ${table}.${newCol}`);
+        db.exec(`ALTER TABLE ${table} RENAME COLUMN ${oldCol} TO ${newCol}`);
+      }
+    } catch (err) {
+      console.log(`Rename migration skipped for ${table}.${oldCol}:`, err);
+    }
+  };
+
+  renameColumnIfExists('customers', 'name', 'full_name');
+  addColumnIfMissing('customers', 'full_name', 'TEXT', "'Unknown'");
+  addColumnIfMissing('customers', 'license_country', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'document_url', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'risk_score', 'INTEGER', '0');
+
+  addColumnIfMissing('bookings', 'branch_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'contract_html', 'TEXT', 'NULL');
+  addColumnIfMissing('bookings', 'base_daily_price', 'REAL', '0');
+  addColumnIfMissing('bookings', 'deposit_amount', 'REAL', '0');
+
+  addColumnIfMissing('cars', 'branch_id', 'INTEGER', 'NULL');
+
+  console.log("Migrations completed");
+}
+
 function initializeDatabase() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS admins (
@@ -171,6 +220,7 @@ function authenticateAPI(req: any, res: any, next: any) {
   }
 }
 
+runMigrations();
 initializeDatabase();
 
 app.set("view engine", "ejs");
@@ -286,7 +336,7 @@ app.get("/dashboard", authenticateToken, (req, res) => {
   const inWorkshop = (db.prepare("SELECT COUNT(*) as count FROM maintenance WHERE status = 'IN_WORKSHOP'").get() as any).count;
 
   const recentBookings = db.prepare(`
-    SELECT b.*, COALESCE(c.full_name, c.name) as customer_name, car.brand, car.model, br.name as branch_name
+    SELECT b.*, c.full_name as customer_name, car.brand, car.model, br.name as branch_name
     FROM bookings b
     LEFT JOIN customers c ON b.customer_id = c.id
     LEFT JOIN cars car ON b.car_id = car.id
@@ -421,7 +471,7 @@ app.post("/customers/add", authenticateToken, (req, res) => {
 
 // Bookings
 app.get("/bookings", authenticateToken, (req, res) => {
-  let query = `SELECT b.*, COALESCE(c.full_name, c.name) as customer_name, car.brand, car.model, car.plate_number, br.name as branch_name
+  let query = `SELECT b.*, c.full_name as customer_name, car.brand, car.model, car.plate_number, br.name as branch_name
     FROM bookings b
     LEFT JOIN customers c ON b.customer_id = c.id
     LEFT JOIN cars car ON b.car_id = car.id
@@ -464,7 +514,7 @@ app.post("/bookings/add", authenticateToken, (req, res) => {
 
 app.get("/booking/:id", authenticateToken, (req, res) => {
   const booking = db.prepare(`
-    SELECT b.*, COALESCE(c.full_name, c.name) as customer_name, c.phone as customer_phone, c.email as customer_email, c.license_number, c.license_country, car.brand, car.model, car.plate_number, car.category, br.name as branch_name
+    SELECT b.*, c.full_name as customer_name, c.phone as customer_phone, c.email as customer_email, c.license_number, c.license_country, car.brand, car.model, car.plate_number, car.category, br.name as branch_name
     FROM bookings b
     LEFT JOIN customers c ON b.customer_id = c.id
     LEFT JOIN cars car ON b.car_id = car.id
@@ -606,7 +656,7 @@ app.post("/maintenance/:id/delete", authenticateToken, (req, res) => {
 
 // Fines
 app.get("/fines", authenticateToken, (req, res) => {
-  let query = `SELECT f.*, COALESCE(c.full_name, c.name) as customer_name, car.plate_number, car.brand, car.model
+  let query = `SELECT f.*, c.full_name as customer_name, car.plate_number, car.brand, car.model
     FROM fines f
     LEFT JOIN customers c ON f.customer_id = c.id
     LEFT JOIN cars car ON f.car_id = car.id`;
@@ -628,7 +678,7 @@ app.get("/fines", authenticateToken, (req, res) => {
 app.get("/fines/new", authenticateToken, (req, res) => {
   const customers = db.prepare("SELECT * FROM customers ORDER BY full_name, created_at DESC").all();
   const cars = db.prepare("SELECT * FROM cars ORDER BY brand, model").all();
-  const bookings = db.prepare(`SELECT b.id, COALESCE(c.full_name, c.name) as customer_name, car.plate_number
+  const bookings = db.prepare(`SELECT b.id, c.full_name as customer_name, car.plate_number
     FROM bookings b
     LEFT JOIN customers c ON b.customer_id = c.id
     LEFT JOIN cars car ON b.car_id = car.id
@@ -652,7 +702,7 @@ app.get("/fines/:id/edit", authenticateToken, (req, res) => {
   if (!fine) return res.redirect("/fines?error=Fine not found");
   const customers = db.prepare("SELECT * FROM customers ORDER BY full_name, created_at DESC").all();
   const cars = db.prepare("SELECT * FROM cars ORDER BY brand, model").all();
-  const bookings = db.prepare(`SELECT b.id, COALESCE(c.full_name, c.name) as customer_name, car.plate_number
+  const bookings = db.prepare(`SELECT b.id, c.full_name as customer_name, car.plate_number
     FROM bookings b LEFT JOIN customers c ON b.customer_id = c.id LEFT JOIN cars car ON b.car_id = car.id
     ORDER BY b.created_at DESC`).all();
   res.render("fine_form", { active: 'fines', title: 'Edit Fine', fine, customers, cars, bookings, statuses: FINE_STATUSES, error: null });
