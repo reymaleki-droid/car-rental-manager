@@ -1,0 +1,210 @@
+You previously generated a Node.js + Express + SQLite car rental admin project for me (with auth, cars, customers, bookings, damages and a simple EJS admin panel).
+
+Now I want you to UPGRADE this existing project to **RentOS v2** with a more serious architecture and extra modules. Do NOT start a new project. Refactor and extend the current codebase.
+
+Goals:
+- Keep it simple enough to run on Replit
+- But structure it cleanly for future growth (multi-branch, maintenance, fines, rate tables, basic analytics).
+
+Tech stack stays:
+- Node.js + Express
+- SQLite (via better-sqlite3 or similar)
+- EJS for admin views
+- Plain HTML/CSS/JS (no React) for now
+
+### 1. Refactor architecture
+
+Refactor the structure roughly like this:
+
+/src
+  server.js
+  db.js
+  models/
+    Branch.js
+    Car.js
+    Customer.js
+    Booking.js
+    Maintenance.js
+    Fine.js
+    RateTable.js
+    NonRevenueUse.js
+  routes/
+    auth.js
+    branches.js
+    cars.js
+    customers.js
+    bookings.js
+    maintenance.js
+    fines.js
+    rates.js
+    reports.js
+  middleware/
+    auth.js
+  views/
+    layout.ejs
+    login.ejs
+    dashboard.ejs
+    branches.ejs
+    cars.ejs
+    car_form.ejs
+    customers.ejs
+    bookings.ejs
+    booking_detail.ejs
+    maintenance_list.ejs
+    maintenance_form.ejs
+    fines_list.ejs
+    rates_list.ejs
+    reports_overview.ejs
+  public/
+    style.css
+
+Migrate existing code into this structure as cleanly as possible.
+
+### 2. Extend database schema
+
+Add and/or adjust tables with the following minimal fields:
+
+- branches
+  - id, name, code, city, address, created_at
+
+- cars
+  - id, branch_id
+  - brand, model, year, plate_number, category
+  - status (ENUM: 'AVAILABLE','BOOKED','WORKSHOP','ACCIDENT','IDLE')
+  - daily_base_price
+  - created_at
+
+- customers
+  - id, full_name, phone, email
+  - license_number, license_country
+  - document_url (for uploaded license/passport placeholder)
+  - risk_score (INTEGER, default 0)
+  - created_at
+
+- bookings
+  - id, branch_id, customer_id, car_id
+  - start_datetime, end_datetime
+  - pickup_location, dropoff_location
+  - base_daily_price
+  - total_price, deposit_amount
+  - status (ENUM: 'PENDING','CONFIRMED','ACTIVE','COMPLETED','CANCELLED','OVERDUE')
+  - contract_html (TEXT, store rendered contract template for now)
+  - created_at
+
+- maintenance
+  - id, car_id
+  - type (ENUM: 'SERVICE','REPAIR','ACCIDENT')
+  - status (ENUM: 'PLANNED','IN_WORKSHOP','COMPLETED')
+  - scheduled_date, completed_date
+  - odometer
+  - cost
+  - notes
+  - created_at
+
+- fines
+  - id, booking_id, customer_id, car_id
+  - fine_type
+  - authority_name
+  - fine_date
+  - amount
+  - status (ENUM: 'PENDING','DISPUTED','PAID')
+  - document_url
+  - created_at
+
+- rate_tables
+  - id
+  - car_category
+  - season (e.g. 'LOW','HIGH','PEAK')
+  - sales_channel (e.g. 'DIRECT','WHATSAPP','WEBSITE')
+  - min_days
+  - daily_rate
+  - discount_percent
+  - is_active
+
+- non_revenue_uses
+  - id, car_id
+  - use_type (e.g. 'STAFF','TRANSFER','DISPLAY','TEST_DRIVE')
+  - start_datetime, end_datetime
+  - notes
+  - created_at
+
+Update db.js to auto-create/alter these tables if they don’t exist.
+
+### 3. New routes / features
+
+Implement minimal but working routes + admin pages:
+
+1) Branches
+   - GET /admin/branches → list branches
+   - GET /admin/branches/new → form
+   - POST /admin/branches → create
+
+2) Cars
+   - Extend existing cars routes to support:
+     - branch selection
+     - status (AVAILABLE, BOOKED, WORKSHOP, ACCIDENT, IDLE)
+   - /admin/cars shows filters by branch and status
+
+3) Maintenance
+   - GET /admin/maintenance → list all maintenance records (filter by status, car, branch)
+   - GET /admin/maintenance/new?car_id= → form to create a record
+   - POST /admin/maintenance → create
+   - Allow marking a record as COMPLETED and automatically update car.status back to AVAILABLE
+
+4) Fines
+   - GET /admin/fines → list fines (with filters: status, branch)
+   - POST /admin/fines (basic creation from booking detail page)
+   - Fines connected to booking and customer and car
+
+5) Rate Tables
+   - GET /admin/rates → list all rate rules
+   - GET /admin/rates/new → form
+   - POST /admin/rates → create
+   - Basic helper function that, given (car_category, days, season, channel), returns an effective daily rate.
+
+6) Reports
+   - GET /admin/reports → show:
+     - total revenue last 30 days
+     - revenue per branch
+     - top 5 cars by revenue
+     - top 5 cars by utilization (approximate: booked_days / total_days)
+     - number of fines & total fines amount
+   - Just basic SQL queries and simple charts/tables in EJS.
+
+### 4. Digital Contract (basic)
+
+For now:
+
+- When a booking is created/confirmed, generate a contract_html string:
+  - include customer info, car info, dates, prices, deposit, branch details
+- Store it in bookings.contract_html
+- In /admin/bookings/:id show a "View Contract" section that displays this HTML.
+- Add a placeholder field for signatures:
+  - add fields: customer_signature_url, agent_signature_url (even if not yet used).
+
+No need for real PDF generation yet, just HTML rendered in the browser.
+
+### 5. Clean admin UX
+
+- Use a base layout.ejs with a sidebar menu:
+  - Dashboard
+  - Branches
+  - Cars
+  - Customers
+  - Bookings
+  - Maintenance
+  - Fines
+  - Rates
+  - Reports
+- Make sure forms and lists are usable and simple.
+
+### 6. Keep it runnable
+
+- Keep the start command: `node src/server.js`
+- Ensure all routes are wired in server.js.
+- After all refactors, show me:
+  - updated file structure
+  - any new environment variables needed
+  - how to log in and test the main features from the browser.
+
+Please now refactor and extend the existing codebase according to this specification, step by step, and show me the updated key files.
