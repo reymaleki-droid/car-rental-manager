@@ -1,0 +1,131 @@
+<% if (typeof pagination !== 'undefined' && pagination.totalPages > 0) { %>
+<div class="flex flex-col sm:flex-row items-center justify-between gap-4 px-5 py-4 border-t border-gray-200 bg-gray-50">
+  <div class="flex items-center gap-2 text-sm text-gray-600">
+    <span>Showing</span>
+    <span class="font-medium"><%= ((pagination.page - 1) * pagination.limit) + 1 %></span>
+    <span>to</span>
+    <span class="font-medium"><%= Math.min(pagination.page * pagination.limit, pagination.total) %></span>
+    <span>of</span>
+    <span class="font-medium"><%= pagination.total %></span>
+    <span>results</span>
+  </div>
+  
+  <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1 mr-4">
+      <label class="text-sm text-gray-600">Show:</label>
+      <select onchange="updatePageSize(this.value)" class="px-2 py-1 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" data-testid="select-page-size">
+        <option value="10" <%= pagination.limit === 10 ? 'selected' : '' %>>10</option>
+        <option value="25" <%= pagination.limit === 25 ? 'selected' : '' %>>25</option>
+        <option value="50" <%= pagination.limit === 50 ? 'selected' : '' %>>50</option>
+        <option value="100" <%= pagination.limit === 100 ? 'selected' : '' %>>100</option>
+      </select>
+    </div>
+    
+    <nav class="flex items-center gap-1" aria-label="Pagination">
+      <% 
+        const buildUrl = (page) => {
+          const params = new URLSearchParams();
+          if (typeof queryParams !== 'undefined') {
+            Object.keys(queryParams).forEach(key => {
+              if (queryParams[key] && key !== 'page') params.set(key, queryParams[key]);
+            });
+          }
+          params.set('page', page);
+          params.set('limit', pagination.limit);
+          return baseUrl + '?' + params.toString();
+        };
+      %>
+      
+      <% if (pagination.page > 1) { %>
+        <a href="<%= buildUrl(1) %>" class="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors" data-testid="button-first-page" title="First page">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+          </svg>
+        </a>
+        <a href="<%= buildUrl(pagination.page - 1) %>" class="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors" data-testid="button-prev-page" title="Previous page">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </a>
+      <% } else { %>
+        <span class="p-2 text-gray-300 cursor-not-allowed">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+          </svg>
+        </span>
+        <span class="p-2 text-gray-300 cursor-not-allowed">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </span>
+      <% } %>
+      
+      <div class="flex items-center gap-1 mx-2">
+        <%
+          const maxVisible = 5;
+          let startPage = Math.max(1, pagination.page - Math.floor(maxVisible / 2));
+          let endPage = Math.min(pagination.totalPages, startPage + maxVisible - 1);
+          if (endPage - startPage + 1 < maxVisible) {
+            startPage = Math.max(1, endPage - maxVisible + 1);
+          }
+        %>
+        
+        <% if (startPage > 1) { %>
+          <a href="<%= buildUrl(1) %>" class="px-3 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" data-testid="button-page-1">1</a>
+          <% if (startPage > 2) { %>
+            <span class="px-2 text-gray-400">...</span>
+          <% } %>
+        <% } %>
+        
+        <% for (let i = startPage; i <= endPage; i++) { %>
+          <% if (i === pagination.page) { %>
+            <span class="px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded-lg" data-testid="button-page-<%= i %>-active"><%= i %></span>
+          <% } else { %>
+            <a href="<%= buildUrl(i) %>" class="px-3 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" data-testid="button-page-<%= i %>"><%= i %></a>
+          <% } %>
+        <% } %>
+        
+        <% if (endPage < pagination.totalPages) { %>
+          <% if (endPage < pagination.totalPages - 1) { %>
+            <span class="px-2 text-gray-400">...</span>
+          <% } %>
+          <a href="<%= buildUrl(pagination.totalPages) %>" class="px-3 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" data-testid="button-page-<%= pagination.totalPages %>"><%= pagination.totalPages %></a>
+        <% } %>
+      </div>
+      
+      <% if (pagination.page < pagination.totalPages) { %>
+        <a href="<%= buildUrl(pagination.page + 1) %>" class="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors" data-testid="button-next-page" title="Next page">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </a>
+        <a href="<%= buildUrl(pagination.totalPages) %>" class="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors" data-testid="button-last-page" title="Last page">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+          </svg>
+        </a>
+      <% } else { %>
+        <span class="p-2 text-gray-300 cursor-not-allowed">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </span>
+        <span class="p-2 text-gray-300 cursor-not-allowed">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+          </svg>
+        </span>
+      <% } %>
+    </nav>
+  </div>
+</div>
+
+<script>
+function updatePageSize(size) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('limit', size);
+  url.searchParams.set('page', '1');
+  window.location.href = url.toString();
+}
+</script>
+<% } %>

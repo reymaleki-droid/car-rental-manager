@@ -19,6 +19,7 @@ The application runs automatically with the "Start application" workflow.
 - **Phase 1A Complete**: Database schema upgrade with 30+ enterprise tables
 - **Phase 1B Complete**: RBAC System with users, roles, permissions, and audit logging
 - **Phase 1C Complete**: UI Foundation with TailwindCSS, grouped sidebar navigation, responsive design, toast notifications
+- **Phase 1D Complete**: Table Components with pagination, sorting, filtering, and global search
 - All views refactored to use consistent header/footer partial pattern
 - Mobile-responsive sidebar with toggle button
 - Toast notification system for success/error messages
@@ -58,6 +59,7 @@ The application runs automatically with the "Start application" workflow.
       header.ejs     # Shared page header with TailwindCSS, sidebar, layout
       footer.ejs     # Shared footer with toast notifications, mobile toggle
       sidebar.ejs    # Navigation sidebar with grouped menu items
+      pagination.ejs # Reusable pagination component with page size selector
   /public
     style.css        # Legacy CSS styles (being phased out for Tailwind)
 ```
@@ -233,7 +235,44 @@ The workflow runs: `npm run dev`
 - Minimal, clean design
 - TailwindCSS for styling
 
+## Phase 1D - Table Components (Completed)
+
+### Pagination System
+- Reusable pagination partial (`src/views/partials/pagination.ejs`)
+- Page size selector: 10, 25, 50, 100 items per page
+- Navigation: First, Previous, numbered pages, Next, Last
+- Shows "Showing X to Y of Z results" summary
+
+### Sorting
+- Clickable column headers with visual sort indicators (↑ ↓)
+- Preserves other query params when sorting
+- Valid sort columns defined per route to prevent SQL injection
+- Default sort: created_at DESC for most routes
+
+### Filtering
+- Global search input on all list views
+- Search across multiple columns (e.g., name, email, plate number)
+- Filter dropdowns preserved in URL query params
+- Clear button resets all filters
+
+### Backend Implementation
+All list routes support:
+- `page`: Page number (default 1)
+- `limit`: Page size (default 25, max 100)
+- `sort`: Column to sort by
+- `dir`: Sort direction (asc/desc)
+- `search`: Global search query
+
+Routes updated:
+- `/cars` - Vehicles list with search, filters, pagination, sorting
+- `/customers` - Customer list with search, pagination, sorting
+- `/bookings` - Bookings list with search, filters, pagination, sorting
+- `/maintenance` - Workshop list with search, filters, pagination, sorting
+- `/fines` - Fines list with search, filters, pagination, sorting
+- `/rates` - Rate tables with search, filters, pagination, sorting
+- `/users` - Users list with search, filters, pagination, sorting
+- `/audit` - Audit log with search, filters, pagination, sorting
+
 ## Known Issues / TODOs
 - TailwindCSS CDN produces production warning - migrate to PostCSS build before production
-- Phase 1D (Table Components with pagination/sorting/filtering) pending
 - TypeScript LSP errors on req.admin (non-blocking, runtime works correctly)

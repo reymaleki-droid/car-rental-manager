@@ -1213,21 +1213,40 @@ app.post("/branches/:id/delete", authenticateToken, requirePermission('branches.
 
 // Cars
 app.get("/cars", authenticateToken, requirePermission('fleet.view'), (req, res) => {
-  let query = `SELECT c.*, b.name as branch_name FROM cars c LEFT JOIN branches b ON c.branch_id = b.id`;
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const sortBy = (req.query.sort as string) || 'created_at';
+  const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
+  const search = (req.query.search as string) || '';
+  
+  const validSortColumns = ['brand', 'model', 'plate_number', 'category', 'daily_base_price', 'status', 'created_at'];
+  const orderColumn = validSortColumns.includes(sortBy) ? `c.${sortBy}` : 'c.created_at';
+  
+  let baseQuery = `FROM cars c LEFT JOIN branches b ON c.branch_id = b.id`;
   const conditions: string[] = [];
   const params: any[] = [];
   
   if (req.query.branch_id) { conditions.push("c.branch_id = ?"); params.push(req.query.branch_id); }
   if (req.query.status) { conditions.push("c.status = ?"); params.push(req.query.status); }
   if (req.query.category) { conditions.push("c.category = ?"); params.push(req.query.category); }
+  if (search) {
+    conditions.push("(c.brand LIKE ? OR c.model LIKE ? OR c.plate_number LIKE ? OR b.name LIKE ?)");
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern, searchPattern);
+  }
   
-  if (conditions.length > 0) query += " WHERE " + conditions.join(" AND ");
-  query += " ORDER BY c.created_at DESC";
+  if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
   
-  const cars = db.prepare(query).all(...params);
+  const countResult = db.prepare(`SELECT COUNT(*) as total ${baseQuery}`).get(...params) as any;
+  const total = countResult.total;
+  const totalPages = Math.ceil(total / limit);
+  
+  const cars = db.prepare(`SELECT c.*, b.name as branch_name ${baseQuery} ORDER BY ${orderColumn} ${sortDir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
   const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
   
-  res.render("cars", { active: 'cars', cars, branches, categories: getCategories(), statuses: CAR_STATUSES, filters: req.query, success: req.query.success, error: req.query.error });
+  const pagination = { page, limit, total, totalPages };
+  res.render("cars", { active: 'cars', cars, branches, categories: getCategories(), statuses: CAR_STATUSES, filters: req.query, pagination, success: req.query.success, error: req.query.error });
 });
 
 app.get("/cars/new", authenticateToken, requirePermission('fleet.create'), (req, res) => {
@@ -1278,8 +1297,36 @@ app.post("/cars/:id/delete", authenticateToken, requirePermission('fleet.delete'
 
 // Customers
 app.get("/customers", authenticateToken, requirePermission('customers.view'), (req, res) => {
-  const customers = db.prepare("SELECT * FROM customers ORDER BY created_at DESC").all();
-  res.render("customers", { active: 'customers', customers, success: req.query.success, error: req.query.error });
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const sortBy = (req.query.sort as string) || 'created_at';
+  const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
+  const search = (req.query.search as string) || '';
+  
+  const validSortColumns = ['full_name', 'phone', 'email', 'license_number', 'risk_score', 'created_at'];
+  const orderColumn = validSortColumns.includes(sortBy) ? sortBy : 'created_at';
+  
+  let baseQuery = `FROM customers`;
+  const conditions: string[] = [];
+  const params: any[] = [];
+  
+  if (search) {
+    conditions.push("(full_name LIKE ? OR phone LIKE ? OR email LIKE ? OR license_number LIKE ?)");
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern, searchPattern);
+  }
+  
+  if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
+  
+  const countResult = db.prepare(`SELECT COUNT(*) as total ${baseQuery}`).get(...params) as any;
+  const total = countResult.total;
+  const totalPages = Math.ceil(total / limit);
+  
+  const customers = db.prepare(`SELECT * ${baseQuery} ORDER BY ${orderColumn} ${sortDir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
+  
+  const pagination = { page, limit, total, totalPages };
+  res.render("customers", { active: 'customers', customers, filters: req.query, pagination, success: req.query.success, error: req.query.error });
 });
 
 app.post("/customers/add", authenticateToken, requirePermission('customers.create'), (req, res) => {
@@ -1295,8 +1342,17 @@ app.post("/customers/add", authenticateToken, requirePermission('customers.creat
 
 // Bookings
 app.get("/bookings", authenticateToken, requirePermission('bookings.view'), (req, res) => {
-  let query = `SELECT b.*, c.full_name as customer_name, car.brand, car.model, car.plate_number, br.name as branch_name
-    FROM bookings b
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const sortBy = (req.query.sort as string) || 'created_at';
+  const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
+  const search = (req.query.search as string) || '';
+  
+  const validSortColumns = ['id', 'start_datetime', 'end_datetime', 'total_price', 'status', 'created_at'];
+  const orderColumn = validSortColumns.includes(sortBy) ? `b.${sortBy}` : 'b.created_at';
+  
+  let baseQuery = `FROM bookings b
     LEFT JOIN customers c ON b.customer_id = c.id
     LEFT JOIN cars car ON b.car_id = car.id
     LEFT JOIN branches br ON b.branch_id = br.id`;
@@ -1305,16 +1361,25 @@ app.get("/bookings", authenticateToken, requirePermission('bookings.view'), (req
   
   if (req.query.branch_id) { conditions.push("b.branch_id = ?"); params.push(req.query.branch_id); }
   if (req.query.status) { conditions.push("b.status = ?"); params.push(req.query.status); }
+  if (search) {
+    conditions.push("(c.full_name LIKE ? OR car.brand LIKE ? OR car.model LIKE ? OR car.plate_number LIKE ? OR CAST(b.id AS TEXT) LIKE ?)");
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern, searchPattern, searchPattern);
+  }
   
-  if (conditions.length > 0) query += " WHERE " + conditions.join(" AND ");
-  query += " ORDER BY b.created_at DESC";
+  if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
   
-  const bookings = db.prepare(query).all(...params);
+  const countResult = db.prepare(`SELECT COUNT(*) as total ${baseQuery}`).get(...params) as any;
+  const total = countResult.total;
+  const totalPages = Math.ceil(total / limit);
+  
+  const bookings = db.prepare(`SELECT b.*, c.full_name as customer_name, car.brand, car.model, car.plate_number, br.name as branch_name ${baseQuery} ORDER BY ${orderColumn} ${sortDir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
   const customers = db.prepare("SELECT * FROM customers ORDER BY full_name, created_at DESC").all();
   const availableCars = db.prepare("SELECT * FROM cars WHERE status = 'AVAILABLE' ORDER BY brand, model").all();
   const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
 
-  res.render("bookings", { active: 'bookings', bookings, customers, availableCars, branches, statuses: BOOKING_STATUSES, filters: req.query, success: req.query.success, error: req.query.error });
+  const pagination = { page, limit, total, totalPages };
+  res.render("bookings", { active: 'bookings', bookings, customers, availableCars, branches, statuses: BOOKING_STATUSES, filters: req.query, pagination, success: req.query.success, error: req.query.error });
 });
 
 app.post("/bookings/add", authenticateToken, requirePermission('bookings.create'), (req, res) => {
@@ -1397,8 +1462,17 @@ app.post("/booking/:id/generate-contract", authenticateToken, requirePermission(
 
 // Maintenance
 app.get("/maintenance", authenticateToken, requirePermission('maintenance.view'), (req, res) => {
-  let query = `SELECT m.*, c.brand, c.model, c.plate_number, b.name as branch_name
-    FROM maintenance m
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const sortBy = (req.query.sort as string) || 'created_at';
+  const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
+  const search = (req.query.search as string) || '';
+  
+  const validSortColumns = ['type', 'status', 'scheduled_date', 'cost', 'created_at'];
+  const orderColumn = validSortColumns.includes(sortBy) ? `m.${sortBy}` : 'm.created_at';
+  
+  let baseQuery = `FROM maintenance m
     LEFT JOIN cars c ON m.car_id = c.id
     LEFT JOIN branches b ON c.branch_id = b.id`;
   const conditions: string[] = [];
@@ -1407,14 +1481,23 @@ app.get("/maintenance", authenticateToken, requirePermission('maintenance.view')
   if (req.query.status) { conditions.push("m.status = ?"); params.push(req.query.status); }
   if (req.query.type) { conditions.push("m.type = ?"); params.push(req.query.type); }
   if (req.query.branch_id) { conditions.push("c.branch_id = ?"); params.push(req.query.branch_id); }
+  if (search) {
+    conditions.push("(c.brand LIKE ? OR c.model LIKE ? OR c.plate_number LIKE ? OR m.notes LIKE ?)");
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern, searchPattern);
+  }
   
-  if (conditions.length > 0) query += " WHERE " + conditions.join(" AND ");
-  query += " ORDER BY m.created_at DESC";
+  if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
   
-  const records = db.prepare(query).all(...params);
+  const countResult = db.prepare(`SELECT COUNT(*) as total ${baseQuery}`).get(...params) as any;
+  const total = countResult.total;
+  const totalPages = Math.ceil(total / limit);
+  
+  const records = db.prepare(`SELECT m.*, c.brand, c.model, c.plate_number, b.name as branch_name ${baseQuery} ORDER BY ${orderColumn} ${sortDir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
   const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
   
-  res.render("maintenance_list", { active: 'maintenance', title: 'Maintenance', records, branches, filters: req.query, statuses: MAINTENANCE_STATUSES, types: MAINTENANCE_TYPES, success: req.query.success, error: req.query.error });
+  const pagination = { page, limit, total, totalPages };
+  res.render("maintenance_list", { active: 'maintenance', title: 'Maintenance', records, branches, filters: req.query, pagination, statuses: MAINTENANCE_STATUSES, types: MAINTENANCE_TYPES, success: req.query.success, error: req.query.error });
 });
 
 app.get("/maintenance/new", authenticateToken, requirePermission('maintenance.create'), (req, res) => {
@@ -1490,8 +1573,17 @@ app.post("/maintenance/:id/delete", authenticateToken, requirePermission('mainte
 
 // Fines
 app.get("/fines", authenticateToken, requirePermission('fines.view'), (req, res) => {
-  let query = `SELECT f.*, c.full_name as customer_name, car.plate_number, car.brand, car.model
-    FROM fines f
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const sortBy = (req.query.sort as string) || 'created_at';
+  const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
+  const search = (req.query.search as string) || '';
+  
+  const validSortColumns = ['fine_type', 'amount', 'status', 'fine_date', 'created_at'];
+  const orderColumn = validSortColumns.includes(sortBy) ? `f.${sortBy}` : 'f.created_at';
+  
+  let baseQuery = `FROM fines f
     LEFT JOIN customers c ON f.customer_id = c.id
     LEFT JOIN cars car ON f.car_id = car.id`;
   const conditions: string[] = [];
@@ -1499,14 +1591,23 @@ app.get("/fines", authenticateToken, requirePermission('fines.view'), (req, res)
   
   if (req.query.status) { conditions.push("f.status = ?"); params.push(req.query.status); }
   if (req.query.branch_id) { conditions.push("car.branch_id = ?"); params.push(req.query.branch_id); }
+  if (search) {
+    conditions.push("(c.full_name LIKE ? OR car.plate_number LIKE ? OR f.fine_type LIKE ?)");
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern);
+  }
   
-  if (conditions.length > 0) query += " WHERE " + conditions.join(" AND ");
-  query += " ORDER BY f.created_at DESC";
+  if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
   
-  const fines = db.prepare(query).all(...params);
+  const countResult = db.prepare(`SELECT COUNT(*) as total ${baseQuery}`).get(...params) as any;
+  const total = countResult.total;
+  const totalPages = Math.ceil(total / limit);
+  
+  const fines = db.prepare(`SELECT f.*, c.full_name as customer_name, car.plate_number, car.brand, car.model ${baseQuery} ORDER BY ${orderColumn} ${sortDir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
   const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
   
-  res.render("fines_list", { active: 'fines', title: 'Fines', fines, branches, filters: req.query, statuses: FINE_STATUSES, success: req.query.success, error: req.query.error });
+  const pagination = { page, limit, total, totalPages };
+  res.render("fines_list", { active: 'fines', title: 'Fines', fines, branches, filters: req.query, pagination, statuses: FINE_STATUSES, success: req.query.success, error: req.query.error });
 });
 
 app.get("/fines/new", authenticateToken, requirePermission('fines.create'), (req, res) => {
@@ -1590,8 +1691,38 @@ app.post("/fines/:id/delete", authenticateToken, requirePermission('fines.delete
 
 // Rates
 app.get("/rates", authenticateToken, requirePermission('rates.view'), (req, res) => {
-  const rates = db.prepare("SELECT * FROM rate_tables ORDER BY car_category, season, sales_channel").all();
-  res.render("rates_list", { active: 'rates', title: 'Rate Tables', rates, categories: getCategories(), seasons: SEASONS, channels: CHANNELS, success: req.query.success, error: req.query.error });
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const sortBy = (req.query.sort as string) || 'car_category';
+  const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
+  const search = (req.query.search as string) || '';
+  
+  const validSortColumns = ['car_category', 'season', 'sales_channel', 'min_days', 'daily_rate', 'is_active'];
+  const orderColumn = validSortColumns.includes(sortBy) ? sortBy : 'car_category';
+  
+  let baseQuery = `FROM rate_tables`;
+  const conditions: string[] = [];
+  const params: any[] = [];
+  
+  if (req.query.category) { conditions.push("car_category = ?"); params.push(req.query.category); }
+  if (req.query.season) { conditions.push("season = ?"); params.push(req.query.season); }
+  if (search) {
+    conditions.push("(car_category LIKE ? OR season LIKE ? OR sales_channel LIKE ?)");
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern);
+  }
+  
+  if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
+  
+  const countResult = db.prepare(`SELECT COUNT(*) as total ${baseQuery}`).get(...params) as any;
+  const total = countResult.total;
+  const totalPages = Math.ceil(total / limit);
+  
+  const rates = db.prepare(`SELECT * ${baseQuery} ORDER BY ${orderColumn} ${sortDir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
+  
+  const pagination = { page, limit, total, totalPages };
+  res.render("rates_list", { active: 'rates', title: 'Rate Tables', rates, filters: req.query, pagination, categories: getCategories(), seasons: SEASONS, channels: CHANNELS, success: req.query.success, error: req.query.error });
 });
 
 app.get("/rates/new", authenticateToken, requirePermission('rates.create'), (req, res) => {
@@ -1669,14 +1800,41 @@ app.get("/api/rates/calculate", authenticateToken, requireAPIPermission('rates.v
 
 // Users Management
 app.get("/users", authenticateToken, requirePermission('users.view'), (req, res) => {
-  const users = db.prepare(`
-    SELECT a.*, r.name as role_name, b.name as branch_name
-    FROM admins a
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const sortBy = (req.query.sort as string) || 'created_at';
+  const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
+  const search = (req.query.search as string) || '';
+  
+  const validSortColumns = ['full_name', 'email', 'is_active', 'created_at', 'last_login'];
+  const orderColumn = validSortColumns.includes(sortBy) ? `a.${sortBy}` : 'a.created_at';
+  
+  let baseQuery = `FROM admins a
     LEFT JOIN roles r ON a.role_id = r.id
-    LEFT JOIN branches b ON a.branch_id = b.id
-    ORDER BY a.created_at DESC
-  `).all();
-  res.render("users_list", { active: 'users', users, currentUserId: req.admin.id, success: req.query.success, error: req.query.error });
+    LEFT JOIN branches b ON a.branch_id = b.id`;
+  const conditions: string[] = [];
+  const params: any[] = [];
+  
+  if (req.query.role_id) { conditions.push("a.role_id = ?"); params.push(req.query.role_id); }
+  if (req.query.is_active) { conditions.push("a.is_active = ?"); params.push(req.query.is_active === '1' ? 1 : 0); }
+  if (search) {
+    conditions.push("(a.full_name LIKE ? OR a.email LIKE ? OR r.name LIKE ?)");
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern);
+  }
+  
+  if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
+  
+  const countResult = db.prepare(`SELECT COUNT(*) as total ${baseQuery}`).get(...params) as any;
+  const total = countResult.total;
+  const totalPages = Math.ceil(total / limit);
+  
+  const users = db.prepare(`SELECT a.*, r.name as role_name, b.name as branch_name ${baseQuery} ORDER BY ${orderColumn} ${sortDir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
+  const roles = db.prepare("SELECT * FROM roles ORDER BY name").all();
+  
+  const pagination = { page, limit, total, totalPages };
+  res.render("users_list", { active: 'users', users, roles, filters: req.query, pagination, currentUserId: req.admin.id, success: req.query.success, error: req.query.error });
 });
 
 app.get("/users/new", authenticateToken, requirePermission('users.create'), (req, res) => {
@@ -1826,27 +1984,43 @@ app.post("/roles/:id/delete", authenticateToken, requirePermission('roles.delete
 
 // Audit Log
 app.get("/audit", authenticateToken, requirePermission('audit.view'), (req, res) => {
-  let query = `
-    SELECT al.*, a.full_name as user_name, a.email as user_email
-    FROM audit_log al
-    LEFT JOIN admins a ON al.user_id = a.id
-  `;
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 50));
+  const offset = (page - 1) * limit;
+  const sortBy = (req.query.sort as string) || 'created_at';
+  const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
+  const search = (req.query.search as string) || '';
+  
+  const validSortColumns = ['action', 'entity_type', 'created_at'];
+  const orderColumn = validSortColumns.includes(sortBy) ? `al.${sortBy}` : 'al.created_at';
+  
+  let baseQuery = `FROM audit_log al
+    LEFT JOIN admins a ON al.user_id = a.id`;
   const conditions: string[] = [];
   const params: any[] = [];
   
   if (req.query.user_id) { conditions.push("al.user_id = ?"); params.push(req.query.user_id); }
   if (req.query.entity_type) { conditions.push("al.entity_type = ?"); params.push(req.query.entity_type); }
   if (req.query.action) { conditions.push("al.action = ?"); params.push(req.query.action); }
+  if (search) {
+    conditions.push("(a.full_name LIKE ? OR al.entity_type LIKE ? OR al.action LIKE ?)");
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern);
+  }
   
-  if (conditions.length > 0) query += " WHERE " + conditions.join(" AND ");
-  query += " ORDER BY al.created_at DESC LIMIT 100";
+  if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
   
-  const logs = db.prepare(query).all(...params);
+  const countResult = db.prepare(`SELECT COUNT(*) as total ${baseQuery}`).get(...params) as any;
+  const total = countResult.total;
+  const totalPages = Math.ceil(total / limit);
+  
+  const logs = db.prepare(`SELECT al.*, a.full_name as user_name, a.email as user_email ${baseQuery} ORDER BY ${orderColumn} ${sortDir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
   const users = db.prepare("SELECT id, full_name, email FROM admins ORDER BY full_name").all();
   const entityTypes = db.prepare("SELECT DISTINCT entity_type FROM audit_log ORDER BY entity_type").all().map((r: any) => r.entity_type);
   const actions = db.prepare("SELECT DISTINCT action FROM audit_log ORDER BY action").all().map((r: any) => r.action);
   
-  res.render("audit_log", { active: 'audit', logs, users, entityTypes, actions, filters: req.query });
+  const pagination = { page, limit, total, totalPages };
+  res.render("audit_log", { active: 'audit', logs, users, entityTypes, actions, filters: req.query, pagination });
 });
 
 // Reports

@@ -13,17 +13,90 @@
   </a>
 </div>
 
+<div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
+  <form method="GET" action="/users" class="flex flex-wrap items-end gap-4">
+    <div class="flex-1 min-w-[200px]">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+      <div class="relative">
+        <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="Search name, email, role..." class="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
+      </div>
+    </div>
+    <div class="flex-1 min-w-[150px]">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Role</label>
+      <select name="role_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-role">
+        <option value="">All Roles</option>
+        <% roles.forEach(r => { %>
+          <option value="<%= r.id %>" <%= filters.role_id == r.id ? 'selected' : '' %>><%= r.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="flex-1 min-w-[150px]">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+      <select name="is_active" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-active">
+        <option value="">All Statuses</option>
+        <option value="1" <%= filters.is_active === '1' ? 'selected' : '' %>>Active</option>
+        <option value="0" <%= filters.is_active === '0' ? 'selected' : '' %>>Inactive</option>
+      </select>
+    </div>
+    <div class="flex gap-2">
+      <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-filter">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+        </svg>
+        Filter
+      </button>
+      <a href="/users" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear">Clear</a>
+    </div>
+  </form>
+</div>
+
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
   <div class="overflow-x-auto">
     <table class="w-full">
       <thead>
         <tr class="bg-gray-50">
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">User</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th>
+          <%
+            const currentSort = filters.sort || 'created_at';
+            const currentDir = filters.dir || 'desc';
+            const buildSortUrl = (column) => {
+              const params = new URLSearchParams();
+              Object.keys(filters).forEach(key => {
+                if (filters[key] && key !== 'sort' && key !== 'dir' && key !== 'page') params.set(key, filters[key]);
+              });
+              params.set('sort', column);
+              params.set('dir', currentSort === column && currentDir === 'asc' ? 'desc' : 'asc');
+              return '/users?' + params.toString();
+            };
+            const sortIcon = (column) => {
+              if (currentSort !== column) return '';
+              return currentDir === 'asc' ? '↑' : '↓';
+            };
+          %>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <a href="<%= buildSortUrl('full_name') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-name">
+              User <%= sortIcon('full_name') %>
+            </a>
+          </th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <a href="<%= buildSortUrl('email') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-email">
+              Email <%= sortIcon('email') %>
+            </a>
+          </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Role</th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Branch</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Last Login</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <a href="<%= buildSortUrl('is_active') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-status">
+              Status <%= sortIcon('is_active') %>
+            </a>
+          </th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <a href="<%= buildSortUrl('last_login') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-login">
+              Last Login <%= sortIcon('last_login') %>
+            </a>
+          </th>
           <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
         </tr>
       </thead>
@@ -35,6 +108,9 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
               </svg>
               <p class="font-medium">No users found</p>
+              <% if (filters.search || filters.role_id || filters.is_active) { %>
+                <p class="text-sm mt-1">Try adjusting your search or filter criteria</p>
+              <% } %>
             </td>
           </tr>
         <% } else { %>
@@ -84,6 +160,8 @@
       </tbody>
     </table>
   </div>
+  
+  <%- include('partials/pagination', { pagination: pagination, baseUrl: '/users', queryParams: filters }) %>
 </div>
 
 <%- include('partials/footer') %>
