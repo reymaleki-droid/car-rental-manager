@@ -20,6 +20,10 @@ The application runs automatically with the "Start application" workflow.
 - **Phase 1B Complete**: RBAC System with users, roles, permissions, and audit logging
 - **Phase 1C Complete**: UI Foundation with TailwindCSS, grouped sidebar navigation, responsive design, toast notifications
 - **Phase 1D Complete**: Table Components with pagination, sorting, filtering, and global search
+- **Phase 2A Complete**: Enhanced Fleet Management with detailed vehicle profiles, odometer tracking, insurance/registration warnings
+- **Phase 2B Complete**: Maintenance & Workshop System with work orders, parts tracking, tasks, cost breakdown, workflow actions
+- **Phase 2C Complete**: Damage & Inspection Module with pre/post rental inspections, damage recording, severity tracking, inspection workflow (IN_PROGRESS → COMPLETED)
+- Database seed data added: sample branch, 5 vehicles, sample customer
 - All views refactored to use consistent header/footer partial pattern
 - Mobile-responsive sidebar with toggle button
 - Toast notification system for success/error messages
@@ -41,6 +45,9 @@ The application runs automatically with the "Start application" workflow.
     booking_detail.ejs # Booking details + damages + contract
     branches.ejs     # Branch management
     branch_form.ejs  # Add/edit branch form
+    inspections_list.ejs # Inspections list with filters
+    inspection_form.ejs  # Create inspection form
+    inspection_detail.ejs # Inspection detail with damages
     maintenance_list.ejs # Workshop/maintenance records
     maintenance_form.ejs # Add/edit maintenance
     fines_list.ejs   # Fines management
