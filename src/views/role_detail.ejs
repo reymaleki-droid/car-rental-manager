@@ -1,0 +1,100 @@
+<%- include('partials/header', { title: role.name + ' Role', active: 'roles' }) %>
+
+<div class="mb-6">
+  <a href="/roles" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-2">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+    </svg>
+    Back to Roles
+  </a>
+  <div class="flex items-center gap-3">
+    <h1 class="text-2xl font-semibold text-gray-900"><%= role.name %></h1>
+    <% if (role.is_system) { %>
+      <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700">System Role</span>
+    <% } %>
+  </div>
+  <% if (role.description) { %>
+    <p class="text-sm text-gray-500 mt-1"><%= role.description %></p>
+  <% } %>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2">
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-sm font-semibold text-gray-900">Permissions</h2>
+      </div>
+      <div class="p-5">
+        <% 
+          let perms = [];
+          try { perms = JSON.parse(role.permissions || '[]'); } catch(e) {}
+          
+          if (perms.includes('*')) { 
+        %>
+          <div class="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+            <div>
+              <p class="font-semibold text-green-800">Full System Access</p>
+              <p class="text-sm text-green-700">This role has unrestricted access to all features</p>
+            </div>
+          </div>
+        <% } else if (perms.length === 0) { %>
+          <p class="text-gray-500 text-center py-8">No permissions assigned</p>
+        <% } else { %>
+          <div class="flex flex-wrap gap-2">
+            <% perms.forEach(p => { %>
+              <span class="inline-flex px-3 py-1.5 rounded-lg text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200"><%= p %></span>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-sm font-semibold text-gray-900">Users with this Role</h2>
+      </div>
+      <% if (users.length === 0) { %>
+        <div class="p-5 text-center text-gray-500">
+          <p class="text-sm">No users assigned</p>
+        </div>
+      <% } else { %>
+        <div class="divide-y divide-gray-200">
+          <% users.forEach(user => { %>
+            <div class="px-5 py-3 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold text-xs">
+                  <%= user.full_name ? user.full_name.charAt(0).toUpperCase() : user.email.charAt(0).toUpperCase() %>
+                </div>
+                <div>
+                  <p class="text-sm font-medium text-gray-900"><%= user.full_name || 'No name' %></p>
+                  <p class="text-xs text-gray-500"><%= user.email %></p>
+                </div>
+              </div>
+              <% if (user.is_active) { %>
+                <span class="w-2 h-2 rounded-full bg-green-500"></span>
+              <% } else { %>
+                <span class="w-2 h-2 rounded-full bg-gray-300"></span>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+
+    <% if (!role.is_system) { %>
+      <div class="mt-4 flex gap-2">
+        <a href="/roles/<%= role.id %>/edit" class="flex-1 px-4 py-2 text-sm font-medium text-center text-white bg-blue-600 rounded-lg hover:bg-blue-700">Edit Role</a>
+        <form method="POST" action="/roles/<%= role.id %>/delete" onsubmit="return confirm('Are you sure you want to delete this role? Users with this role will lose their permissions.')">
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50">Delete</button>
+        </form>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

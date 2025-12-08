@@ -1,7 +1,7 @@
 # RentOS v2 - Car Rental Management Platform
 
 ## Overview
-A complete backend + admin panel MVP for a Car Rental Management Platform built with Node.js, Express, SQLite (better-sqlite3), and EJS templating. Version 2 includes extended database schema, multi-branch support, maintenance tracking, fines management, rate tables, and digital contracts.
+A complete backend + admin panel MVP for a Car Rental Management Platform built with Node.js, Express, SQLite (better-sqlite3), and EJS templating. Version 2 includes extended database schema, multi-branch support, maintenance tracking, fines management, rate tables, digital contracts, and RBAC (Role-Based Access Control).
 
 ## Quick Start
 The application runs automatically with the "Start application" workflow.
@@ -13,10 +13,11 @@ The application runs automatically with the "Start application" workflow.
 - **Database**: SQLite (better-sqlite3) with foreign key enforcement
 - **Templating**: EJS with TailwindCSS CDN
 - **Styling**: TailwindCSS via CDN, Inter font family
-- **Authentication**: JWT with httpOnly cookies
+- **Authentication**: JWT with httpOnly cookies + RBAC
 
 ## Recent Changes (December 2024)
 - **Phase 1A Complete**: Database schema upgrade with 30+ enterprise tables
+- **Phase 1B Complete**: RBAC System with users, roles, permissions, and audit logging
 - **Phase 1C Complete**: UI Foundation with TailwindCSS, grouped sidebar navigation, responsive design, toast notifications
 - All views refactored to use consistent header/footer partial pattern
 - Mobile-responsive sidebar with toggle button
@@ -46,6 +47,13 @@ The application runs automatically with the "Start application" workflow.
     rates_list.ejs   # Rate tables with calculator
     rate_form.ejs    # Add/edit rate rule
     reports_overview.ejs # Analytics dashboard
+    users_list.ejs   # User management list
+    user_form.ejs    # Add/edit user form
+    roles_list.ejs   # Role management cards
+    role_form.ejs    # Add/edit role with permissions
+    role_detail.ejs  # Role detail view with users
+    audit_log.ejs    # Audit trail view with filters
+    error.ejs        # Error page for permission denied
     /partials
       header.ejs     # Shared page header with TailwindCSS, sidebar, layout
       footer.ejs     # Shared footer with toast notifications, mobile toggle
@@ -55,24 +63,54 @@ The application runs automatically with the "Start application" workflow.
 ```
 
 ## Database Schema (V2)
-- **admins**: Admin users for login
+- **admins**: Admin users (email, password, full_name, role_id, branch_id, is_active, last_login)
+- **roles**: RBAC roles (name, description, permissions JSON, is_system flag)
+- **audit_log**: Action tracking (user_id, action, entity_type, entity_id, old_values, new_values, ip_address)
 - **branches**: Multi-branch support (name, code, city, address)
 - **customers**: Customer information (full_name, phone, email, license_number, license_country, risk_score)
-- **cars**: Vehicle inventory (brand, model, year, plate_number, category, daily_price, status, branch_id, insurance_expiry, registration_expiry)
-- **bookings**: Rental bookings with extended fields (contract_html, is_non_revenue, non_revenue_reason, payment_status)
+- **cars**: Vehicle inventory (brand, model, year, plate_number, category, daily_price, status, branch_id)
+- **bookings**: Rental bookings with extended fields (contract_html, is_non_revenue, payment_status)
 - **damages**: Damage reports for bookings
-- **maintenance**: Maintenance records (car_id, type, status, scheduled_date, completed_date, cost, odometer, notes)
-- **fines**: Traffic fines (customer_id, car_id, booking_id, fine_type, amount, status, authority_name)
-- **rate_tables**: Dynamic pricing rules (car_category, season, sales_channel, min_days, daily_rate, discount_percent)
-- **roles**: RBAC roles (prepared for Phase 1B)
-- **permissions**: RBAC permissions (prepared for Phase 1B)
+- **maintenance**: Maintenance records (car_id, type, status, scheduled_date, cost, notes)
+- **fines**: Traffic fines (customer_id, car_id, booking_id, fine_type, amount, status)
+- **rate_tables**: Dynamic pricing rules (car_category, season, sales_channel, min_days, daily_rate)
 - **add_on_catalog**: Add-on services catalog
-- **system_settings**: Application configuration
+- **settings**: Application configuration
+
+## RBAC System (Phase 1B)
+### Default Roles (Seeded)
+1. **Admin**: Full system access ('*' permission)
+2. **Branch Manager**: Manage branch operations (fleet, rentals, customers, reports.branch)
+3. **Workshop Technician**: Maintenance and inspections (fleet.view, maintenance, inspections)
+4. **Accountant**: Financial operations (finance, reports.financial, fines)
+5. **Front-desk Agent**: Customer service and bookings (bookings, customers, inspections)
+
+### Permission Categories
+- **fleet**: view, create, edit, delete vehicles
+- **branches**: view, create, edit, delete branches
+- **bookings**: view, create, edit, delete, status changes
+- **customers**: view, create, edit, delete customers
+- **maintenance**: view, create, edit, delete maintenance records
+- **fines**: view, create, edit, delete fines
+- **rates**: view, create, edit, delete rate rules
+- **reports**: view, export reports
+- **users**: view, create, edit, delete users
+- **roles**: view, create, edit, delete roles
+- **settings**: view, edit settings
+- **audit**: view audit logs
+
+### Middleware
+- `authenticateToken`: Validates JWT and loads user with permissions
+- `requirePermission(...perms)`: Checks if user has required permissions
+- `requireAPIPermission(...perms)`: Same for API routes
 
 ## V2 Features
+- **RBAC**: Role-based access control with granular permissions
+- **User Management**: Create, edit, activate/deactivate admin users
+- **Audit Logging**: Track all system actions with user, entity, and timestamp
 - **Multi-branch Support**: Cars and bookings can be assigned to branches
-- **Maintenance Tracking**: Schedule and track maintenance with status workflow (PLANNED → IN_WORKSHOP → COMPLETED)
-- **Fines Management**: Record and track traffic fines by customer/car with payment status
+- **Maintenance Tracking**: Schedule and track maintenance (PLANNED → IN_WORKSHOP → COMPLETED)
+- **Fines Management**: Record and track traffic fines with payment status
 - **Rate Tables**: Dynamic pricing based on category, season, channel, and duration
 - **Digital Contracts**: Auto-generated HTML contracts for bookings
 - **Reports & Analytics**: Revenue tracking, fleet utilization, top performers
@@ -89,61 +127,90 @@ The application runs automatically with the "Start application" workflow.
 - **Status Badges**: Color-coded rounded pills
 
 ## Sidebar Navigation Groups
-1. **Fleet**: Dashboard, Vehicles, Branches
-2. **Rentals**: Bookings, Customers
-3. **Finance**: Rate Tables, Fines
-4. **Operations**: Workshop (Maintenance)
-5. **Settings**: Reports (more items in Phase 1B)
+1. **Dashboard**: Home overview
+2. **Fleet**: Vehicles, Workshop, Branches
+3. **Rentals**: Bookings, Customers
+4. **Finance**: Rate Tables, Fines, Reports
+5. **Admin**: Users, Roles, Audit Log
 
 ## API Endpoints
 
 ### Authentication
 - `POST /api/login` - Get JWT token
+- `GET /login` - Login page
+- `POST /login` - Form login
+- `GET /logout` - Clear session
+
+### Users (requires users.* permissions)
+- `GET /users` - List users
+- `GET /users/new` - Add user form
+- `POST /users` - Create user
+- `GET /users/:id/edit` - Edit user form
+- `POST /users/:id` - Update user
+- `POST /users/:id/toggle` - Toggle active status
+
+### Roles (requires roles.* permissions)
+- `GET /roles` - List roles
+- `GET /roles/new` - Create role form
+- `POST /roles` - Create role
+- `GET /roles/:id` - View role details
+- `GET /roles/:id/edit` - Edit role form
+- `POST /roles/:id` - Update role
+- `POST /roles/:id/delete` - Delete role
+
+### Audit (requires audit.view permission)
+- `GET /audit` - View audit log with filters
 
 ### Branches (requires JWT)
-- `POST /branches` - Create branch
 - `GET /branches` - List branches
+- `GET /branches/new` - Add branch form
+- `POST /branches` - Create branch
 - `POST /branches/:id` - Update branch
 - `POST /branches/:id/delete` - Delete branch
 
 ### Cars (requires JWT)
-- `POST /cars` - Add new car
 - `GET /cars` - List cars with filters
-- `POST /cars/:id` - Update car
+- `GET /cars/new` - Add car form
+- `POST /cars/add` - Add new car
+- `POST /cars/:id/edit` - Update car
 - `POST /cars/:id/delete` - Delete car
 
 ### Customers (requires JWT)
-- `POST /customers` - Create customer
 - `GET /customers` - List customers
+- `POST /customers` - Create customer
 - `POST /customers/:id` - Update customer
 - `POST /customers/:id/delete` - Delete customer
 
 ### Bookings (requires JWT)
-- `POST /bookings` - Create booking (generates contract)
 - `GET /bookings` - List bookings with filters
+- `GET /bookings/new` - Create booking form
+- `POST /bookings` - Create booking (generates contract)
 - `GET /booking/:id` - View booking details
 - `POST /booking/:id/status` - Update booking status
 - `POST /booking/:id/regenerate-contract` - Regenerate contract
 - `POST /booking/:id/damages` - Report damage
 
 ### Maintenance (requires JWT)
-- `POST /maintenance` - Create record
 - `GET /maintenance` - List with filters
+- `GET /maintenance/new` - Add maintenance form
+- `POST /maintenance` - Create record
 - `POST /maintenance/:id` - Update record
 - `POST /maintenance/:id/start-workshop` - Start workshop
 - `POST /maintenance/:id/complete` - Complete maintenance
 - `POST /maintenance/:id/delete` - Delete record
 
 ### Fines (requires JWT)
-- `POST /fines` - Create fine
 - `GET /fines` - List with filters
+- `GET /fines/new` - Add fine form
+- `POST /fines` - Create fine
 - `POST /fines/:id` - Update fine
-- `POST /fines/:id/status` - Update status (PENDING/PAID/DISPUTED)
+- `POST /fines/:id/status` - Update status
 - `POST /fines/:id/delete` - Delete fine
 
 ### Rates (requires JWT)
-- `POST /rates` - Create rate rule
 - `GET /rates` - List rate rules
+- `GET /rates/new` - Add rate form
+- `POST /rates` - Create rate rule
 - `POST /rates/:id` - Update rate
 - `POST /rates/:id/toggle` - Toggle active status
 - `POST /rates/:id/delete` - Delete rate
@@ -168,5 +235,5 @@ The workflow runs: `npm run dev`
 
 ## Known Issues / TODOs
 - TailwindCSS CDN produces production warning - migrate to PostCSS build before production
-- Phase 1B (RBAC) pending
 - Phase 1D (Table Components with pagination/sorting/filtering) pending
+- TypeScript LSP errors on req.admin (non-blocking, runtime works correctly)

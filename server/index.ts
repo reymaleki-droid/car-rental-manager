@@ -848,12 +848,134 @@ function initializeDatabase() {
   console.log("Database initialized successfully");
 }
 
+// RBAC Permission definitions
+const PERMISSIONS = {
+  // Fleet management
+  'fleet.view': 'View vehicles',
+  'fleet.create': 'Add vehicles',
+  'fleet.edit': 'Edit vehicles',
+  'fleet.delete': 'Delete vehicles',
+  // Branches
+  'branches.view': 'View branches',
+  'branches.create': 'Add branches',
+  'branches.edit': 'Edit branches',
+  'branches.delete': 'Delete branches',
+  // Bookings
+  'bookings.view': 'View bookings',
+  'bookings.create': 'Create bookings',
+  'bookings.edit': 'Edit bookings',
+  'bookings.delete': 'Delete bookings',
+  'bookings.status': 'Change booking status',
+  // Customers
+  'customers.view': 'View customers',
+  'customers.create': 'Add customers',
+  'customers.edit': 'Edit customers',
+  'customers.delete': 'Delete customers',
+  // Maintenance
+  'maintenance.view': 'View maintenance',
+  'maintenance.create': 'Create maintenance records',
+  'maintenance.edit': 'Edit maintenance records',
+  'maintenance.delete': 'Delete maintenance records',
+  // Fines
+  'fines.view': 'View fines',
+  'fines.create': 'Create fines',
+  'fines.edit': 'Edit fines',
+  'fines.delete': 'Delete fines',
+  // Rates
+  'rates.view': 'View rate tables',
+  'rates.create': 'Create rate rules',
+  'rates.edit': 'Edit rate rules',
+  'rates.delete': 'Delete rate rules',
+  // Reports
+  'reports.view': 'View reports',
+  'reports.export': 'Export reports',
+  // Users & Roles (admin only)
+  'users.view': 'View users',
+  'users.create': 'Create users',
+  'users.edit': 'Edit users',
+  'users.delete': 'Delete users',
+  'roles.view': 'View roles',
+  'roles.create': 'Create roles',
+  'roles.edit': 'Edit roles',
+  'roles.delete': 'Delete roles',
+  // Settings
+  'settings.view': 'View settings',
+  'settings.edit': 'Edit settings',
+  // Audit
+  'audit.view': 'View audit logs'
+};
+
+// Helper to get user with role and permissions
+function getUserWithPermissions(userId: number): any {
+  const user = db.prepare(`
+    SELECT a.*, r.name as role_name, r.permissions as role_permissions
+    FROM admins a
+    LEFT JOIN roles r ON a.role_id = r.id
+    WHERE a.id = ?
+  `).get(userId) as any;
+  
+  if (user && user.role_permissions) {
+    try {
+      user.permissions = JSON.parse(user.role_permissions);
+    } catch {
+      user.permissions = [];
+    }
+  } else {
+    user.permissions = [];
+  }
+  return user;
+}
+
+// Check if user has permission
+function hasPermission(permissions: string[], required: string): boolean {
+  if (!permissions || permissions.length === 0) return false;
+  if (permissions.includes('*')) return true; // Admin has all permissions
+  
+  // Check exact match
+  if (permissions.includes(required)) return true;
+  
+  // Check wildcard (e.g., 'fleet' matches 'fleet.view', 'fleet.edit', etc.)
+  const parts = required.split('.');
+  for (const perm of permissions) {
+    if (!perm.includes('.') && required.startsWith(perm + '.')) return true;
+  }
+  
+  return false;
+}
+
+// Audit logging helper
+function logAudit(userId: number, action: string, entityType: string, entityId: number | null, oldValues: any, newValues: any, req: any) {
+  try {
+    db.prepare(`
+      INSERT INTO audit_log (user_id, action, entity_type, entity_id, old_values, new_values, ip_address, user_agent)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      userId,
+      action,
+      entityType,
+      entityId,
+      oldValues ? JSON.stringify(oldValues) : null,
+      newValues ? JSON.stringify(newValues) : null,
+      req?.ip || req?.connection?.remoteAddress || null,
+      req?.headers?.['user-agent'] || null
+    );
+  } catch (err) {
+    console.error('Audit log error:', err);
+  }
+}
+
 function authenticateToken(req: any, res: any, next: any) {
   const token = req.cookies?.token;
   if (!token) return res.redirect("/login");
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.admin = decoded;
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
+    // Load full user with permissions
+    const user = getUserWithPermissions(decoded.id);
+    if (!user || !user.is_active) {
+      res.clearCookie("token");
+      return res.redirect("/login");
+    }
+    req.admin = user;
     next();
   } catch (error) {
     res.clearCookie("token");
@@ -866,12 +988,48 @@ function authenticateAPI(req: any, res: any, next: any) {
   const token = authHeader && authHeader.split(" ")[1];
   if (!token) return res.status(401).json({ error: "Access token required" });
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.admin = decoded;
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
+    const user = getUserWithPermissions(decoded.id);
+    if (!user || !user.is_active) {
+      return res.status(403).json({ error: "User account is inactive" });
+    }
+    req.admin = user;
     next();
   } catch (error) {
     return res.status(403).json({ error: "Invalid or expired token" });
   }
+}
+
+// Permission middleware for web routes
+function requirePermission(...requiredPermissions: string[]) {
+  return (req: any, res: any, next: any) => {
+    const user = req.admin;
+    if (!user) return res.redirect("/login");
+    
+    const hasAccess = requiredPermissions.some(perm => hasPermission(user.permissions, perm));
+    if (!hasAccess) {
+      return res.status(403).render("error", { 
+        title: 'Access Denied',
+        message: 'You do not have permission to access this resource.',
+        active: 'dashboard'
+      });
+    }
+    next();
+  };
+}
+
+// Permission middleware for API routes
+function requireAPIPermission(...requiredPermissions: string[]) {
+  return (req: any, res: any, next: any) => {
+    const user = req.admin;
+    if (!user) return res.status(401).json({ error: "Authentication required" });
+    
+    const hasAccess = requiredPermissions.some(perm => hasPermission(user.permissions, perm));
+    if (!hasAccess) {
+      return res.status(403).json({ error: "Permission denied" });
+    }
+    next();
+  };
 }
 
 runMigrations();
@@ -1003,45 +1161,50 @@ app.get("/dashboard", authenticateToken, (req, res) => {
 });
 
 // Branches
-app.get("/branches", authenticateToken, (req, res) => {
+app.get("/branches", authenticateToken, requirePermission('branches.view'), (req, res) => {
   const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
   res.render("branches", { active: 'branches', title: 'Branches', branches, success: req.query.success, error: req.query.error });
 });
 
-app.get("/branches/new", authenticateToken, (req, res) => {
+app.get("/branches/new", authenticateToken, requirePermission('branches.create'), (req, res) => {
   res.render("branch_form", { active: 'branches', title: 'Add Branch', branch: null, error: null });
 });
 
-app.get("/branches/:id/edit", authenticateToken, (req, res) => {
+app.get("/branches/:id/edit", authenticateToken, requirePermission('branches.edit'), (req, res) => {
   const branch = db.prepare("SELECT * FROM branches WHERE id = ?").get(req.params.id);
   if (!branch) return res.redirect("/branches?error=Branch not found");
   res.render("branch_form", { active: 'branches', title: 'Edit Branch', branch, error: null });
 });
 
-app.post("/branches", authenticateToken, (req, res) => {
+app.post("/branches", authenticateToken, requirePermission('branches.create'), (req, res) => {
   try {
     const { name, code, city, address } = req.body;
     if (!name || !code || !city) return res.render("branch_form", { active: 'branches', title: 'Add Branch', branch: req.body, error: 'Name, code, and city are required' });
-    db.prepare("INSERT INTO branches (name, code, city, address) VALUES (?, ?, ?, ?)").run(name, code.toUpperCase(), city, address || null);
+    const result = db.prepare("INSERT INTO branches (name, code, city, address) VALUES (?, ?, ?, ?)").run(name, code.toUpperCase(), city, address || null);
+    logAudit(req.admin.id, 'create', 'branch', result.lastInsertRowid as number, null, { name, code, city }, req);
     res.redirect("/branches?success=Branch created successfully");
   } catch (err: any) {
     res.render("branch_form", { active: 'branches', title: 'Add Branch', branch: req.body, error: err.message });
   }
 });
 
-app.post("/branches/:id", authenticateToken, (req, res) => {
+app.post("/branches/:id", authenticateToken, requirePermission('branches.edit'), (req, res) => {
   try {
     const { name, code, city, address } = req.body;
+    const oldBranch = db.prepare("SELECT * FROM branches WHERE id = ?").get(req.params.id);
     db.prepare("UPDATE branches SET name = ?, code = ?, city = ?, address = ? WHERE id = ?").run(name, code.toUpperCase(), city, address || null, req.params.id);
+    logAudit(req.admin.id, 'update', 'branch', parseInt(req.params.id), oldBranch, { name, code, city }, req);
     res.redirect("/branches?success=Branch updated");
   } catch (err: any) {
     res.redirect("/branches?error=" + encodeURIComponent(err.message));
   }
 });
 
-app.post("/branches/:id/delete", authenticateToken, (req, res) => {
+app.post("/branches/:id/delete", authenticateToken, requirePermission('branches.delete'), (req, res) => {
   try {
+    const oldBranch = db.prepare("SELECT * FROM branches WHERE id = ?").get(req.params.id);
     db.prepare("DELETE FROM branches WHERE id = ?").run(req.params.id);
+    logAudit(req.admin.id, 'delete', 'branch', parseInt(req.params.id), oldBranch, null, req);
     res.redirect("/branches?success=Branch deleted");
   } catch (err: any) {
     res.redirect("/branches?error=" + encodeURIComponent(err.message));
@@ -1049,7 +1212,7 @@ app.post("/branches/:id/delete", authenticateToken, (req, res) => {
 });
 
 // Cars
-app.get("/cars", authenticateToken, (req, res) => {
+app.get("/cars", authenticateToken, requirePermission('fleet.view'), (req, res) => {
   let query = `SELECT c.*, b.name as branch_name FROM cars c LEFT JOIN branches b ON c.branch_id = b.id`;
   const conditions: string[] = [];
   const params: any[] = [];
@@ -1067,41 +1230,46 @@ app.get("/cars", authenticateToken, (req, res) => {
   res.render("cars", { active: 'cars', cars, branches, categories: getCategories(), statuses: CAR_STATUSES, filters: req.query, success: req.query.success, error: req.query.error });
 });
 
-app.get("/cars/new", authenticateToken, (req, res) => {
+app.get("/cars/new", authenticateToken, requirePermission('fleet.create'), (req, res) => {
   const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
   res.render("car_form", { active: 'cars', title: 'Add Car', car: null, branches, statuses: CAR_STATUSES, error: null });
 });
 
-app.get("/cars/:id/edit", authenticateToken, (req, res) => {
+app.get("/cars/:id/edit", authenticateToken, requirePermission('fleet.edit'), (req, res) => {
   const car = db.prepare("SELECT * FROM cars WHERE id = ?").get(req.params.id);
   if (!car) return res.redirect("/cars?error=Car not found");
   const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
   res.render("car_form", { active: 'cars', title: 'Edit Car', car, branches, statuses: CAR_STATUSES, error: null });
 });
 
-app.post("/cars/add", authenticateToken, (req, res) => {
+app.post("/cars/add", authenticateToken, requirePermission('fleet.create'), (req, res) => {
   try {
     const { branch_id, brand, model, year, plate_number, category, daily_base_price, status } = req.body;
-    db.prepare("INSERT INTO cars (branch_id, brand, model, year, plate_number, category, daily_base_price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(branch_id || null, brand, model, parseInt(year), plate_number, category, parseFloat(daily_base_price), status || 'AVAILABLE');
+    const result = db.prepare("INSERT INTO cars (branch_id, brand, model, year, plate_number, category, daily_base_price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(branch_id || null, brand, model, parseInt(year), plate_number, category, parseFloat(daily_base_price), status || 'AVAILABLE');
+    logAudit(req.admin.id, 'create', 'car', result.lastInsertRowid as number, null, { brand, model, plate_number }, req);
     res.redirect("/cars?success=Car added successfully");
   } catch (error: any) {
     res.redirect("/cars?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/cars/:id/edit", authenticateToken, (req, res) => {
+app.post("/cars/:id/edit", authenticateToken, requirePermission('fleet.edit'), (req, res) => {
   try {
     const { branch_id, brand, model, year, plate_number, category, daily_base_price, status } = req.body;
+    const oldCar = db.prepare("SELECT * FROM cars WHERE id = ?").get(req.params.id);
     db.prepare("UPDATE cars SET branch_id = ?, brand = ?, model = ?, year = ?, plate_number = ?, category = ?, daily_base_price = ?, status = ? WHERE id = ?").run(branch_id || null, brand, model, parseInt(year), plate_number, category, parseFloat(daily_base_price), status, req.params.id);
+    logAudit(req.admin.id, 'update', 'car', parseInt(req.params.id), oldCar, { brand, model, plate_number, status }, req);
     res.redirect("/cars?success=Car updated");
   } catch (error: any) {
     res.redirect("/cars?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/cars/:id/delete", authenticateToken, (req, res) => {
+app.post("/cars/:id/delete", authenticateToken, requirePermission('fleet.delete'), (req, res) => {
   try {
+    const oldCar = db.prepare("SELECT * FROM cars WHERE id = ?").get(req.params.id);
     db.prepare("DELETE FROM cars WHERE id = ?").run(req.params.id);
+    logAudit(req.admin.id, 'delete', 'car', parseInt(req.params.id), oldCar, null, req);
     res.redirect("/cars?success=Car deleted");
   } catch (error: any) {
     res.redirect("/cars?error=" + encodeURIComponent(error.message));
@@ -1109,15 +1277,16 @@ app.post("/cars/:id/delete", authenticateToken, (req, res) => {
 });
 
 // Customers
-app.get("/customers", authenticateToken, (req, res) => {
+app.get("/customers", authenticateToken, requirePermission('customers.view'), (req, res) => {
   const customers = db.prepare("SELECT * FROM customers ORDER BY created_at DESC").all();
   res.render("customers", { active: 'customers', customers, success: req.query.success, error: req.query.error });
 });
 
-app.post("/customers/add", authenticateToken, (req, res) => {
+app.post("/customers/add", authenticateToken, requirePermission('customers.create'), (req, res) => {
   try {
     const { full_name, phone, email, license_number, license_country, document_url, risk_score } = req.body;
-    db.prepare("INSERT INTO customers (full_name, phone, email, license_number, license_country, document_url, risk_score) VALUES (?, ?, ?, ?, ?, ?, ?)").run(full_name, phone, email || null, license_number, license_country || null, document_url || null, parseInt(risk_score) || 0);
+    const result = db.prepare("INSERT INTO customers (full_name, phone, email, license_number, license_country, document_url, risk_score) VALUES (?, ?, ?, ?, ?, ?, ?)").run(full_name, phone, email || null, license_number, license_country || null, document_url || null, parseInt(risk_score) || 0);
+    logAudit(req.admin.id, 'create', 'customer', result.lastInsertRowid as number, null, { full_name, email }, req);
     res.redirect("/customers?success=Customer added");
   } catch (error: any) {
     res.redirect("/customers?error=" + encodeURIComponent(error.message));
@@ -1125,7 +1294,7 @@ app.post("/customers/add", authenticateToken, (req, res) => {
 });
 
 // Bookings
-app.get("/bookings", authenticateToken, (req, res) => {
+app.get("/bookings", authenticateToken, requirePermission('bookings.view'), (req, res) => {
   let query = `SELECT b.*, c.full_name as customer_name, car.brand, car.model, car.plate_number, br.name as branch_name
     FROM bookings b
     LEFT JOIN customers c ON b.customer_id = c.id
@@ -1148,7 +1317,7 @@ app.get("/bookings", authenticateToken, (req, res) => {
   res.render("bookings", { active: 'bookings', bookings, customers, availableCars, branches, statuses: BOOKING_STATUSES, filters: req.query, success: req.query.success, error: req.query.error });
 });
 
-app.post("/bookings/add", authenticateToken, (req, res) => {
+app.post("/bookings/add", authenticateToken, requirePermission('bookings.create'), (req, res) => {
   try {
     const { branch_id, customer_id, car_id, start_datetime, end_datetime, pickup_location, dropoff_location, total_price, deposit_amount } = req.body;
     const car = db.prepare("SELECT * FROM cars WHERE id = ?").get(car_id) as any;
@@ -1160,6 +1329,7 @@ app.post("/bookings/add", authenticateToken, (req, res) => {
     const branch = branch_id ? db.prepare("SELECT * FROM branches WHERE id = ?").get(branch_id) as any : null;
     const contract = generateContract(booking, customer, car, branch);
     db.prepare("UPDATE bookings SET contract_html = ? WHERE id = ?").run(contract, result.lastInsertRowid);
+    logAudit(req.admin.id, 'create', 'booking', result.lastInsertRowid as number, null, { customer_id, car_id }, req);
     
     res.redirect("/bookings?success=Booking created");
   } catch (error: any) {
@@ -1167,7 +1337,7 @@ app.post("/bookings/add", authenticateToken, (req, res) => {
   }
 });
 
-app.get("/booking/:id", authenticateToken, (req, res) => {
+app.get("/booking/:id", authenticateToken, requirePermission('bookings.view'), (req, res) => {
   const booking = db.prepare(`
     SELECT b.*, c.full_name as customer_name, c.phone as customer_phone, c.email as customer_email, c.license_number, c.license_country, car.brand, car.model, car.plate_number, car.category, br.name as branch_name
     FROM bookings b
@@ -1182,33 +1352,35 @@ app.get("/booking/:id", authenticateToken, (req, res) => {
   res.render("booking_detail", { active: 'bookings', booking, damages, fines, statuses: BOOKING_STATUSES, success: req.query.success, error: req.query.error });
 });
 
-app.post("/booking/:id/status", authenticateToken, (req, res) => {
+app.post("/booking/:id/status", authenticateToken, requirePermission('bookings.status'), (req, res) => {
   try {
     const { status } = req.body;
-    const booking = db.prepare("SELECT car_id FROM bookings WHERE id = ?").get(req.params.id) as any;
+    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(req.params.id) as any;
     db.prepare("UPDATE bookings SET status = ? WHERE id = ?").run(status, req.params.id);
     if (status === "COMPLETED" || status === "CANCELLED") {
       db.prepare("UPDATE cars SET status = 'AVAILABLE' WHERE id = ?").run(booking.car_id);
     } else if (status === "ACTIVE" || status === "CONFIRMED") {
       db.prepare("UPDATE cars SET status = 'BOOKED' WHERE id = ?").run(booking.car_id);
     }
+    logAudit(req.admin.id, 'status_change', 'booking', parseInt(req.params.id), { status: booking.status }, { status }, req);
     res.redirect("/booking/" + req.params.id + "?success=Status updated");
   } catch (error: any) {
     res.redirect("/booking/" + req.params.id + "?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/booking/:id/damage", authenticateToken, (req, res) => {
+app.post("/booking/:id/damage", authenticateToken, requirePermission('bookings.edit'), (req, res) => {
   try {
     const { type, description, amount, photo_url } = req.body;
-    db.prepare("INSERT INTO damages (booking_id, type, description, amount, photo_url, status) VALUES (?, ?, ?, ?, ?, 'reported')").run(req.params.id, type, description || null, parseFloat(amount) || 0, photo_url || null);
+    const result = db.prepare("INSERT INTO damages (booking_id, type, description, amount, photo_url, status) VALUES (?, ?, ?, ?, ?, 'reported')").run(req.params.id, type, description || null, parseFloat(amount) || 0, photo_url || null);
+    logAudit(req.admin.id, 'create', 'damage', result.lastInsertRowid as number, null, { booking_id: req.params.id, type, amount }, req);
     res.redirect("/booking/" + req.params.id + "?success=Damage reported");
   } catch (error: any) {
     res.redirect("/booking/" + req.params.id + "?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/booking/:id/generate-contract", authenticateToken, (req, res) => {
+app.post("/booking/:id/generate-contract", authenticateToken, requirePermission('bookings.edit'), (req, res) => {
   try {
     const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(req.params.id) as any;
     if (!booking) return res.redirect("/booking/" + req.params.id + "?error=Booking not found");
@@ -1224,7 +1396,7 @@ app.post("/booking/:id/generate-contract", authenticateToken, (req, res) => {
 });
 
 // Maintenance
-app.get("/maintenance", authenticateToken, (req, res) => {
+app.get("/maintenance", authenticateToken, requirePermission('maintenance.view'), (req, res) => {
   let query = `SELECT m.*, c.brand, c.model, c.plate_number, b.name as branch_name
     FROM maintenance m
     LEFT JOIN cars c ON m.car_id = c.id
@@ -1245,64 +1417,71 @@ app.get("/maintenance", authenticateToken, (req, res) => {
   res.render("maintenance_list", { active: 'maintenance', title: 'Maintenance', records, branches, filters: req.query, statuses: MAINTENANCE_STATUSES, types: MAINTENANCE_TYPES, success: req.query.success, error: req.query.error });
 });
 
-app.get("/maintenance/new", authenticateToken, (req, res) => {
+app.get("/maintenance/new", authenticateToken, requirePermission('maintenance.create'), (req, res) => {
   const cars = db.prepare("SELECT * FROM cars ORDER BY brand, model").all();
   res.render("maintenance_form", { active: 'maintenance', title: 'New Maintenance Record', record: req.query.car_id ? { car_id: req.query.car_id } : null, cars, types: MAINTENANCE_TYPES, statuses: MAINTENANCE_STATUSES, error: null });
 });
 
-app.get("/maintenance/:id/edit", authenticateToken, (req, res) => {
+app.get("/maintenance/:id/edit", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
   const record = db.prepare("SELECT * FROM maintenance WHERE id = ?").get(req.params.id);
   if (!record) return res.redirect("/maintenance?error=Record not found");
   const cars = db.prepare("SELECT * FROM cars ORDER BY brand, model").all();
   res.render("maintenance_form", { active: 'maintenance', title: 'Edit Maintenance Record', record, cars, types: MAINTENANCE_TYPES, statuses: MAINTENANCE_STATUSES, error: null });
 });
 
-app.post("/maintenance", authenticateToken, (req, res) => {
+app.post("/maintenance", authenticateToken, requirePermission('maintenance.create'), (req, res) => {
   try {
     const { car_id, type, status, scheduled_date, odometer, cost, notes } = req.body;
     if (!car_id || !type) return res.redirect("/maintenance/new?error=Car and type are required");
-    db.prepare("INSERT INTO maintenance (car_id, type, status, scheduled_date, odometer, cost, notes) VALUES (?, ?, ?, ?, ?, ?, ?)").run(parseInt(car_id), type, status || 'PLANNED', scheduled_date || null, odometer ? parseInt(odometer) : null, parseFloat(cost) || 0, notes || null);
+    const result = db.prepare("INSERT INTO maintenance (car_id, type, status, scheduled_date, odometer, cost, notes) VALUES (?, ?, ?, ?, ?, ?, ?)").run(parseInt(car_id), type, status || 'PLANNED', scheduled_date || null, odometer ? parseInt(odometer) : null, parseFloat(cost) || 0, notes || null);
+    logAudit(req.admin.id, 'create', 'maintenance', result.lastInsertRowid as number, null, { car_id, type, status }, req);
     res.redirect("/maintenance?success=Record created");
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/maintenance/:id", authenticateToken, (req, res) => {
+app.post("/maintenance/:id", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
   try {
     const { type, status, scheduled_date, completed_date, odometer, cost, notes } = req.body;
+    const oldRecord = db.prepare("SELECT * FROM maintenance WHERE id = ?").get(req.params.id);
     db.prepare("UPDATE maintenance SET type = ?, status = ?, scheduled_date = ?, completed_date = ?, odometer = ?, cost = ?, notes = ? WHERE id = ?").run(type, status, scheduled_date || null, completed_date || null, odometer ? parseInt(odometer) : null, parseFloat(cost) || 0, notes || null, req.params.id);
+    logAudit(req.admin.id, 'update', 'maintenance', parseInt(req.params.id), oldRecord, { type, status, cost }, req);
     res.redirect("/maintenance?success=Record updated");
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/maintenance/:id/complete", authenticateToken, (req, res) => {
+app.post("/maintenance/:id/complete", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
   try {
-    const record = db.prepare("SELECT car_id FROM maintenance WHERE id = ?").get(req.params.id) as any;
+    const record = db.prepare("SELECT * FROM maintenance WHERE id = ?").get(req.params.id) as any;
     db.prepare("UPDATE maintenance SET status = 'COMPLETED', completed_date = date('now') WHERE id = ?").run(req.params.id);
     db.prepare("UPDATE cars SET status = 'AVAILABLE' WHERE id = ?").run(record.car_id);
+    logAudit(req.admin.id, 'status_change', 'maintenance', parseInt(req.params.id), { status: record.status }, { status: 'COMPLETED' }, req);
     res.redirect("/maintenance?success=Maintenance completed, car available");
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/maintenance/:id/start-workshop", authenticateToken, (req, res) => {
+app.post("/maintenance/:id/start-workshop", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
   try {
-    const record = db.prepare("SELECT car_id FROM maintenance WHERE id = ?").get(req.params.id) as any;
+    const record = db.prepare("SELECT * FROM maintenance WHERE id = ?").get(req.params.id) as any;
     db.prepare("UPDATE maintenance SET status = 'IN_WORKSHOP' WHERE id = ?").run(req.params.id);
     db.prepare("UPDATE cars SET status = 'WORKSHOP' WHERE id = ?").run(record.car_id);
+    logAudit(req.admin.id, 'status_change', 'maintenance', parseInt(req.params.id), { status: record.status }, { status: 'IN_WORKSHOP' }, req);
     res.redirect("/maintenance?success=Car sent to workshop");
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/maintenance/:id/delete", authenticateToken, (req, res) => {
+app.post("/maintenance/:id/delete", authenticateToken, requirePermission('maintenance.delete'), (req, res) => {
   try {
+    const oldRecord = db.prepare("SELECT * FROM maintenance WHERE id = ?").get(req.params.id);
     db.prepare("DELETE FROM maintenance WHERE id = ?").run(req.params.id);
+    logAudit(req.admin.id, 'delete', 'maintenance', parseInt(req.params.id), oldRecord, null, req);
     res.redirect("/maintenance?success=Record deleted");
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
@@ -1310,7 +1489,7 @@ app.post("/maintenance/:id/delete", authenticateToken, (req, res) => {
 });
 
 // Fines
-app.get("/fines", authenticateToken, (req, res) => {
+app.get("/fines", authenticateToken, requirePermission('fines.view'), (req, res) => {
   let query = `SELECT f.*, c.full_name as customer_name, car.plate_number, car.brand, car.model
     FROM fines f
     LEFT JOIN customers c ON f.customer_id = c.id
@@ -1330,7 +1509,7 @@ app.get("/fines", authenticateToken, (req, res) => {
   res.render("fines_list", { active: 'fines', title: 'Fines', fines, branches, filters: req.query, statuses: FINE_STATUSES, success: req.query.success, error: req.query.error });
 });
 
-app.get("/fines/new", authenticateToken, (req, res) => {
+app.get("/fines/new", authenticateToken, requirePermission('fines.create'), (req, res) => {
   const customers = db.prepare("SELECT * FROM customers ORDER BY full_name, created_at DESC").all();
   const cars = db.prepare("SELECT * FROM cars ORDER BY brand, model").all();
   const bookings = db.prepare(`SELECT b.id, c.full_name as customer_name, car.plate_number
@@ -1352,7 +1531,7 @@ app.get("/fines/new", authenticateToken, (req, res) => {
   res.render("fine_form", { active: 'fines', title: 'New Fine', fine: prefill, customers, cars, bookings, statuses: FINE_STATUSES, error: null });
 });
 
-app.get("/fines/:id/edit", authenticateToken, (req, res) => {
+app.get("/fines/:id/edit", authenticateToken, requirePermission('fines.edit'), (req, res) => {
   const fine = db.prepare("SELECT * FROM fines WHERE id = ?").get(req.params.id);
   if (!fine) return res.redirect("/fines?error=Fine not found");
   const customers = db.prepare("SELECT * FROM customers ORDER BY full_name, created_at DESC").all();
@@ -1363,39 +1542,46 @@ app.get("/fines/:id/edit", authenticateToken, (req, res) => {
   res.render("fine_form", { active: 'fines', title: 'Edit Fine', fine, customers, cars, bookings, statuses: FINE_STATUSES, error: null });
 });
 
-app.post("/fines", authenticateToken, (req, res) => {
+app.post("/fines", authenticateToken, requirePermission('fines.create'), (req, res) => {
   try {
     const { booking_id, customer_id, car_id, fine_type, authority_name, fine_date, amount, status, document_url } = req.body;
     if (!customer_id || !car_id || !fine_type || !amount) return res.redirect("/fines/new?error=Customer, car, type, and amount are required");
-    db.prepare("INSERT INTO fines (booking_id, customer_id, car_id, fine_type, authority_name, fine_date, amount, status, document_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(booking_id || null, parseInt(customer_id), parseInt(car_id), fine_type, authority_name || null, fine_date || null, parseFloat(amount), status || 'PENDING', document_url || null);
+    const result = db.prepare("INSERT INTO fines (booking_id, customer_id, car_id, fine_type, authority_name, fine_date, amount, status, document_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(booking_id || null, parseInt(customer_id), parseInt(car_id), fine_type, authority_name || null, fine_date || null, parseFloat(amount), status || 'PENDING', document_url || null);
+    logAudit(req.admin.id, 'create', 'fine', result.lastInsertRowid as number, null, { fine_type, amount, customer_id }, req);
     res.redirect("/fines?success=Fine created");
   } catch (error: any) {
     res.redirect("/fines?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/fines/:id", authenticateToken, (req, res) => {
+app.post("/fines/:id", authenticateToken, requirePermission('fines.edit'), (req, res) => {
   try {
     const { fine_type, authority_name, fine_date, amount, status, document_url } = req.body;
+    const oldFine = db.prepare("SELECT * FROM fines WHERE id = ?").get(req.params.id);
     db.prepare("UPDATE fines SET fine_type = ?, authority_name = ?, fine_date = ?, amount = ?, status = ?, document_url = ? WHERE id = ?").run(fine_type, authority_name || null, fine_date || null, parseFloat(amount), status, document_url || null, req.params.id);
+    logAudit(req.admin.id, 'update', 'fine', parseInt(req.params.id), oldFine, { fine_type, amount, status }, req);
     res.redirect("/fines?success=Fine updated");
   } catch (error: any) {
     res.redirect("/fines?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/fines/:id/status", authenticateToken, (req, res) => {
+app.post("/fines/:id/status", authenticateToken, requirePermission('fines.edit'), (req, res) => {
   try {
+    const oldFine = db.prepare("SELECT status FROM fines WHERE id = ?").get(req.params.id) as any;
     db.prepare("UPDATE fines SET status = ? WHERE id = ?").run(req.body.status, req.params.id);
+    logAudit(req.admin.id, 'status_change', 'fine', parseInt(req.params.id), { status: oldFine?.status }, { status: req.body.status }, req);
     res.redirect("/fines?success=Fine status updated");
   } catch (error: any) {
     res.redirect("/fines?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/fines/:id/delete", authenticateToken, (req, res) => {
+app.post("/fines/:id/delete", authenticateToken, requirePermission('fines.delete'), (req, res) => {
   try {
+    const oldFine = db.prepare("SELECT * FROM fines WHERE id = ?").get(req.params.id);
     db.prepare("DELETE FROM fines WHERE id = ?").run(req.params.id);
+    logAudit(req.admin.id, 'delete', 'fine', parseInt(req.params.id), oldFine, null, req);
     res.redirect("/fines?success=Fine deleted");
   } catch (error: any) {
     res.redirect("/fines?error=" + encodeURIComponent(error.message));
@@ -1403,61 +1589,68 @@ app.post("/fines/:id/delete", authenticateToken, (req, res) => {
 });
 
 // Rates
-app.get("/rates", authenticateToken, (req, res) => {
+app.get("/rates", authenticateToken, requirePermission('rates.view'), (req, res) => {
   const rates = db.prepare("SELECT * FROM rate_tables ORDER BY car_category, season, sales_channel").all();
   res.render("rates_list", { active: 'rates', title: 'Rate Tables', rates, categories: getCategories(), seasons: SEASONS, channels: CHANNELS, success: req.query.success, error: req.query.error });
 });
 
-app.get("/rates/new", authenticateToken, (req, res) => {
+app.get("/rates/new", authenticateToken, requirePermission('rates.create'), (req, res) => {
   res.render("rate_form", { active: 'rates', title: 'New Rate Rule', rate: null, categories: getCategories(), seasons: SEASONS, channels: CHANNELS, error: null });
 });
 
-app.get("/rates/:id/edit", authenticateToken, (req, res) => {
+app.get("/rates/:id/edit", authenticateToken, requirePermission('rates.edit'), (req, res) => {
   const rate = db.prepare("SELECT * FROM rate_tables WHERE id = ?").get(req.params.id);
   if (!rate) return res.redirect("/rates?error=Rate not found");
   res.render("rate_form", { active: 'rates', title: 'Edit Rate Rule', rate, categories: getCategories(), seasons: SEASONS, channels: CHANNELS, error: null });
 });
 
-app.post("/rates", authenticateToken, (req, res) => {
+app.post("/rates", authenticateToken, requirePermission('rates.create'), (req, res) => {
   try {
     const { car_category, season, sales_channel, min_days, daily_rate, discount_percent, is_active } = req.body;
     if (!car_category || !season || !sales_channel || !daily_rate) return res.redirect("/rates/new?error=Category, season, channel, and rate are required");
-    db.prepare("INSERT INTO rate_tables (car_category, season, sales_channel, min_days, daily_rate, discount_percent, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)").run(car_category, season, sales_channel, parseInt(min_days) || 1, parseFloat(daily_rate), parseFloat(discount_percent) || 0, is_active === 'on' ? 1 : 0);
+    const result = db.prepare("INSERT INTO rate_tables (car_category, season, sales_channel, min_days, daily_rate, discount_percent, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)").run(car_category, season, sales_channel, parseInt(min_days) || 1, parseFloat(daily_rate), parseFloat(discount_percent) || 0, is_active === 'on' ? 1 : 0);
+    logAudit(req.admin.id, 'create', 'rate', result.lastInsertRowid as number, null, { car_category, season, daily_rate }, req);
     res.redirect("/rates?success=Rate rule created");
   } catch (error: any) {
     res.redirect("/rates?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/rates/:id", authenticateToken, (req, res) => {
+app.post("/rates/:id", authenticateToken, requirePermission('rates.edit'), (req, res) => {
   try {
     const { car_category, season, sales_channel, min_days, daily_rate, discount_percent, is_active } = req.body;
+    const oldRate = db.prepare("SELECT * FROM rate_tables WHERE id = ?").get(req.params.id);
     db.prepare("UPDATE rate_tables SET car_category = ?, season = ?, sales_channel = ?, min_days = ?, daily_rate = ?, discount_percent = ?, is_active = ? WHERE id = ?").run(car_category, season, sales_channel, parseInt(min_days) || 1, parseFloat(daily_rate), parseFloat(discount_percent) || 0, is_active === 'on' ? 1 : 0, req.params.id);
+    logAudit(req.admin.id, 'update', 'rate', parseInt(req.params.id), oldRate, { car_category, season, daily_rate }, req);
     res.redirect("/rates?success=Rate rule updated");
   } catch (error: any) {
     res.redirect("/rates?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/rates/:id/toggle", authenticateToken, (req, res) => {
+app.post("/rates/:id/toggle", authenticateToken, requirePermission('rates.edit'), (req, res) => {
   try {
+    const oldRate = db.prepare("SELECT is_active FROM rate_tables WHERE id = ?").get(req.params.id) as any;
     db.prepare("UPDATE rate_tables SET is_active = NOT is_active WHERE id = ?").run(req.params.id);
+    logAudit(req.admin.id, 'toggle', 'rate', parseInt(req.params.id), { is_active: oldRate?.is_active }, { is_active: !oldRate?.is_active }, req);
     res.redirect("/rates?success=Rate status toggled");
   } catch (error: any) {
     res.redirect("/rates?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.post("/rates/:id/delete", authenticateToken, (req, res) => {
+app.post("/rates/:id/delete", authenticateToken, requirePermission('rates.delete'), (req, res) => {
   try {
+    const oldRate = db.prepare("SELECT * FROM rate_tables WHERE id = ?").get(req.params.id);
     db.prepare("DELETE FROM rate_tables WHERE id = ?").run(req.params.id);
+    logAudit(req.admin.id, 'delete', 'rate', parseInt(req.params.id), oldRate, null, req);
     res.redirect("/rates?success=Rate rule deleted");
   } catch (error: any) {
     res.redirect("/rates?error=" + encodeURIComponent(error.message));
   }
 });
 
-app.get("/api/rates/calculate", authenticateToken, (req, res) => {
+app.get("/api/rates/calculate", authenticateToken, requireAPIPermission('rates.view'), (req, res) => {
   const { category, days, season, channel } = req.query;
   if (!category || !days) return res.status(400).json({ error: 'Category and days are required' });
   
@@ -1474,8 +1667,190 @@ app.get("/api/rates/calculate", authenticateToken, (req, res) => {
   });
 });
 
+// Users Management
+app.get("/users", authenticateToken, requirePermission('users.view'), (req, res) => {
+  const users = db.prepare(`
+    SELECT a.*, r.name as role_name, b.name as branch_name
+    FROM admins a
+    LEFT JOIN roles r ON a.role_id = r.id
+    LEFT JOIN branches b ON a.branch_id = b.id
+    ORDER BY a.created_at DESC
+  `).all();
+  res.render("users_list", { active: 'users', users, currentUserId: req.admin.id, success: req.query.success, error: req.query.error });
+});
+
+app.get("/users/new", authenticateToken, requirePermission('users.create'), (req, res) => {
+  const roles = db.prepare("SELECT * FROM roles ORDER BY name").all();
+  const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
+  res.render("user_form", { active: 'users', title: 'Add User', user: null, roles, branches, error: null });
+});
+
+app.get("/users/:id/edit", authenticateToken, requirePermission('users.edit'), (req, res) => {
+  const user = db.prepare("SELECT * FROM admins WHERE id = ?").get(req.params.id);
+  if (!user) return res.redirect("/users?error=User not found");
+  const roles = db.prepare("SELECT * FROM roles ORDER BY name").all();
+  const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
+  res.render("user_form", { active: 'users', title: 'Edit User', user, roles, branches, error: null });
+});
+
+app.post("/users", authenticateToken, requirePermission('users.create'), (req, res) => {
+  try {
+    const { full_name, email, password, role_id, branch_id } = req.body;
+    if (!full_name || !email || !password || !role_id) {
+      return res.redirect("/users/new?error=Name, email, password, and role are required");
+    }
+    const hashedPassword = bcrypt.hashSync(password, 10);
+    const result = db.prepare("INSERT INTO admins (full_name, email, password, role_id, branch_id, is_active) VALUES (?, ?, ?, ?, ?, 1)").run(full_name, email, hashedPassword, parseInt(role_id), branch_id || null);
+    logAudit(req.admin.id, 'create', 'user', result.lastInsertRowid as number, null, { full_name, email, role_id }, req);
+    res.redirect("/users?success=User created successfully");
+  } catch (error: any) {
+    if (error.message.includes('UNIQUE')) {
+      res.redirect("/users/new?error=Email already exists");
+    } else {
+      res.redirect("/users?error=" + encodeURIComponent(error.message));
+    }
+  }
+});
+
+app.post("/users/:id", authenticateToken, requirePermission('users.edit'), (req, res) => {
+  try {
+    const { full_name, email, password, role_id, branch_id, is_active } = req.body;
+    const oldUser = db.prepare("SELECT * FROM admins WHERE id = ?").get(req.params.id) as any;
+    
+    if (password && password.length >= 6) {
+      const hashedPassword = bcrypt.hashSync(password, 10);
+      db.prepare("UPDATE admins SET full_name = ?, email = ?, password = ?, role_id = ?, branch_id = ?, is_active = ? WHERE id = ?")
+        .run(full_name, email, hashedPassword, parseInt(role_id), branch_id || null, is_active === 'on' ? 1 : 0, req.params.id);
+    } else {
+      db.prepare("UPDATE admins SET full_name = ?, email = ?, role_id = ?, branch_id = ?, is_active = ? WHERE id = ?")
+        .run(full_name, email, parseInt(role_id), branch_id || null, is_active === 'on' ? 1 : 0, req.params.id);
+    }
+    logAudit(req.admin.id, 'update', 'user', parseInt(req.params.id), { full_name: oldUser?.full_name, email: oldUser?.email }, { full_name, email, role_id }, req);
+    res.redirect("/users?success=User updated");
+  } catch (error: any) {
+    res.redirect("/users?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/users/:id/toggle", authenticateToken, requirePermission('users.edit'), (req, res) => {
+  try {
+    const user = db.prepare("SELECT * FROM admins WHERE id = ?").get(req.params.id) as any;
+    if (!user) return res.redirect("/users?error=User not found");
+    const newStatus = user.is_active ? 0 : 1;
+    db.prepare("UPDATE admins SET is_active = ? WHERE id = ?").run(newStatus, req.params.id);
+    logAudit(req.admin.id, newStatus ? 'activate' : 'deactivate', 'user', parseInt(req.params.id), { is_active: user.is_active }, { is_active: newStatus }, req);
+    res.redirect("/users?success=User " + (newStatus ? 'activated' : 'deactivated'));
+  } catch (error: any) {
+    res.redirect("/users?error=" + encodeURIComponent(error.message));
+  }
+});
+
+// Roles Management
+app.get("/roles", authenticateToken, requirePermission('roles.view'), (req, res) => {
+  const roles = db.prepare(`
+    SELECT r.*, (SELECT COUNT(*) FROM admins WHERE role_id = r.id) as user_count
+    FROM roles r
+    ORDER BY r.is_system DESC, r.name
+  `).all();
+  res.render("roles_list", { active: 'roles', roles, success: req.query.success, error: req.query.error });
+});
+
+app.get("/roles/new", authenticateToken, requirePermission('roles.create'), (req, res) => {
+  res.render("role_form", { active: 'roles', title: 'Create Role', role: null, permissions: PERMISSIONS, error: null });
+});
+
+app.get("/roles/:id", authenticateToken, requirePermission('roles.view'), (req, res) => {
+  const role = db.prepare("SELECT * FROM roles WHERE id = ?").get(req.params.id);
+  if (!role) return res.redirect("/roles?error=Role not found");
+  const users = db.prepare("SELECT * FROM admins WHERE role_id = ? ORDER BY full_name").all(req.params.id);
+  res.render("role_detail", { active: 'roles', role, users, permissions: PERMISSIONS });
+});
+
+app.get("/roles/:id/edit", authenticateToken, requirePermission('roles.edit'), (req, res) => {
+  const role = db.prepare("SELECT * FROM roles WHERE id = ?").get(req.params.id) as any;
+  if (!role) return res.redirect("/roles?error=Role not found");
+  if (role.is_system) return res.redirect("/roles?error=Cannot edit system roles");
+  res.render("role_form", { active: 'roles', title: 'Edit Role', role, permissions: PERMISSIONS, error: null });
+});
+
+app.post("/roles", authenticateToken, requirePermission('roles.create'), (req, res) => {
+  try {
+    const { name, description, permissions } = req.body;
+    if (!name) return res.redirect("/roles/new?error=Role name is required");
+    const permArray = Array.isArray(permissions) ? permissions : (permissions ? [permissions] : []);
+    const result = db.prepare("INSERT INTO roles (name, description, permissions, is_system) VALUES (?, ?, ?, 0)").run(name, description || null, JSON.stringify(permArray));
+    logAudit(req.admin.id, 'create', 'role', result.lastInsertRowid as number, null, { name, permissions: permArray }, req);
+    res.redirect("/roles?success=Role created successfully");
+  } catch (error: any) {
+    if (error.message.includes('UNIQUE')) {
+      res.redirect("/roles/new?error=Role name already exists");
+    } else {
+      res.redirect("/roles?error=" + encodeURIComponent(error.message));
+    }
+  }
+});
+
+app.post("/roles/:id", authenticateToken, requirePermission('roles.edit'), (req, res) => {
+  try {
+    const role = db.prepare("SELECT * FROM roles WHERE id = ?").get(req.params.id) as any;
+    if (!role) return res.redirect("/roles?error=Role not found");
+    if (role.is_system) return res.redirect("/roles?error=Cannot edit system roles");
+    
+    const { name, description, permissions } = req.body;
+    const permArray = Array.isArray(permissions) ? permissions : (permissions ? [permissions] : []);
+    db.prepare("UPDATE roles SET name = ?, description = ?, permissions = ? WHERE id = ?").run(name, description || null, JSON.stringify(permArray), req.params.id);
+    logAudit(req.admin.id, 'update', 'role', parseInt(req.params.id), { name: role.name, permissions: role.permissions }, { name, permissions: permArray }, req);
+    res.redirect("/roles?success=Role updated");
+  } catch (error: any) {
+    res.redirect("/roles?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/roles/:id/delete", authenticateToken, requirePermission('roles.delete'), (req, res) => {
+  try {
+    const role = db.prepare("SELECT * FROM roles WHERE id = ?").get(req.params.id) as any;
+    if (!role) return res.redirect("/roles?error=Role not found");
+    if (role.is_system) return res.redirect("/roles?error=Cannot delete system roles");
+    
+    // Check if any users have this role
+    const userCount = (db.prepare("SELECT COUNT(*) as count FROM admins WHERE role_id = ?").get(req.params.id) as any).count;
+    if (userCount > 0) return res.redirect("/roles?error=Cannot delete role with assigned users");
+    
+    db.prepare("DELETE FROM roles WHERE id = ?").run(req.params.id);
+    logAudit(req.admin.id, 'delete', 'role', parseInt(req.params.id), { name: role.name }, null, req);
+    res.redirect("/roles?success=Role deleted");
+  } catch (error: any) {
+    res.redirect("/roles?error=" + encodeURIComponent(error.message));
+  }
+});
+
+// Audit Log
+app.get("/audit", authenticateToken, requirePermission('audit.view'), (req, res) => {
+  let query = `
+    SELECT al.*, a.full_name as user_name, a.email as user_email
+    FROM audit_log al
+    LEFT JOIN admins a ON al.user_id = a.id
+  `;
+  const conditions: string[] = [];
+  const params: any[] = [];
+  
+  if (req.query.user_id) { conditions.push("al.user_id = ?"); params.push(req.query.user_id); }
+  if (req.query.entity_type) { conditions.push("al.entity_type = ?"); params.push(req.query.entity_type); }
+  if (req.query.action) { conditions.push("al.action = ?"); params.push(req.query.action); }
+  
+  if (conditions.length > 0) query += " WHERE " + conditions.join(" AND ");
+  query += " ORDER BY al.created_at DESC LIMIT 100";
+  
+  const logs = db.prepare(query).all(...params);
+  const users = db.prepare("SELECT id, full_name, email FROM admins ORDER BY full_name").all();
+  const entityTypes = db.prepare("SELECT DISTINCT entity_type FROM audit_log ORDER BY entity_type").all().map((r: any) => r.entity_type);
+  const actions = db.prepare("SELECT DISTINCT action FROM audit_log ORDER BY action").all().map((r: any) => r.action);
+  
+  res.render("audit_log", { active: 'audit', logs, users, entityTypes, actions, filters: req.query });
+});
+
 // Reports
-app.get("/reports", authenticateToken, (req, res) => {
+app.get("/reports", authenticateToken, requirePermission('reports.view'), (req, res) => {
   const totalRevenue30Days = (db.prepare(`SELECT COALESCE(SUM(total_price), 0) as revenue FROM bookings WHERE status IN ('ACTIVE', 'COMPLETED') AND created_at >= datetime('now', '-30 days')`).get() as any).revenue;
   
   const revenueByBranch = db.prepare(`SELECT COALESCE(br.name, 'No Branch') as branch_name, COUNT(b.id) as booking_count, COALESCE(SUM(b.total_price), 0) as revenue FROM bookings b LEFT JOIN branches br ON b.branch_id = br.id WHERE b.status IN ('ACTIVE', 'COMPLETED') AND b.created_at >= datetime('now', '-30 days') GROUP BY b.branch_id ORDER BY revenue DESC`).all();
