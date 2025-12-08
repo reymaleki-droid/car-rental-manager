@@ -1,0 +1,497 @@
+<%- include('partials/header', { title: car.brand + ' ' + car.model, active: 'cars' }) %>
+
+<div class="mb-6">
+  <a href="/cars" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-2">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+    </svg>
+    Back to Vehicles
+  </a>
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-gray-900"><%= car.brand %> <%= car.model %> (<%= car.year %>)</h1>
+      <p class="text-sm text-gray-500 mt-1">Plate: <%= car.plate_number %> <% if (car.vin_number) { %>| VIN: <%= car.vin_number %><% } %></p>
+    </div>
+    <div class="flex items-center gap-3">
+      <% const statusColor = car.status === 'AVAILABLE' ? 'bg-green-100 text-green-700 border-green-200' : 
+         car.status === 'BOOKED' ? 'bg-amber-100 text-amber-700 border-amber-200' : 
+         car.status === 'WORKSHOP' ? 'bg-gray-100 text-gray-700 border-gray-200' : 
+         car.status === 'ACCIDENT' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-gray-100 text-gray-700 border-gray-200'; %>
+      <span class="inline-flex px-3 py-1 rounded-full text-sm font-medium border <%= statusColor %>" data-testid="status-badge"><%= car.status %></span>
+      <a href="/cars/<%= car.id %>/edit" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors" data-testid="button-edit">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+        </svg>
+        Edit Vehicle
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Alert Banners -->
+<% 
+  const today = new Date();
+  const thirtyDaysFromNow = new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const insuranceExpiry = car.insurance_expiry ? new Date(car.insurance_expiry) : null;
+  const registrationExpiry = car.registration_expiry ? new Date(car.registration_expiry) : null;
+  const nextServiceDate = car.next_service_date ? new Date(car.next_service_date) : null;
+  
+  const insuranceExpired = insuranceExpiry && insuranceExpiry < today;
+  const insuranceExpiringSoon = insuranceExpiry && !insuranceExpired && insuranceExpiry < thirtyDaysFromNow;
+  const registrationExpired = registrationExpiry && registrationExpiry < today;
+  const registrationExpiringSoon = registrationExpiry && !registrationExpired && registrationExpiry < thirtyDaysFromNow;
+  const serviceDue = nextServiceDate && nextServiceDate < today;
+  const serviceUpcoming = nextServiceDate && !serviceDue && nextServiceDate < thirtyDaysFromNow;
+  const odometerServiceDue = car.next_service_odometer && car.current_odometer >= car.next_service_odometer;
+%>
+
+<% if (insuranceExpired || registrationExpired || serviceDue || odometerServiceDue) { %>
+<div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-xl" data-testid="alert-critical">
+  <div class="flex items-start gap-3">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+    </svg>
+    <div>
+      <h3 class="text-sm font-semibold text-red-800">Critical Alerts</h3>
+      <ul class="mt-1 text-sm text-red-700 list-disc list-inside">
+        <% if (insuranceExpired) { %><li>Insurance expired on <%= insuranceExpiry.toLocaleDateString() %></li><% } %>
+        <% if (registrationExpired) { %><li>Registration expired on <%= registrationExpiry.toLocaleDateString() %></li><% } %>
+        <% if (serviceDue) { %><li>Service was due on <%= nextServiceDate.toLocaleDateString() %></li><% } %>
+        <% if (odometerServiceDue) { %><li>Service due at <%= car.next_service_odometer.toLocaleString() %> km (current: <%= car.current_odometer.toLocaleString() %> km)</li><% } %>
+      </ul>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<% if (insuranceExpiringSoon || registrationExpiringSoon || serviceUpcoming) { %>
+<div class="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-xl" data-testid="alert-warning">
+  <div class="flex items-start gap-3">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <div>
+      <h3 class="text-sm font-semibold text-amber-800">Upcoming Reminders</h3>
+      <ul class="mt-1 text-sm text-amber-700 list-disc list-inside">
+        <% if (insuranceExpiringSoon) { %><li>Insurance expires on <%= insuranceExpiry.toLocaleDateString() %></li><% } %>
+        <% if (registrationExpiringSoon) { %><li>Registration expires on <%= registrationExpiry.toLocaleDateString() %></li><% } %>
+        <% if (serviceUpcoming) { %><li>Service scheduled for <%= nextServiceDate.toLocaleDateString() %></li><% } %>
+      </ul>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Main Info Column -->
+  <div class="lg:col-span-2 space-y-6">
+    
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-odometer">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Odometer</p>
+        <p class="text-xl font-bold text-gray-900 mt-1"><%= (car.current_odometer || 0).toLocaleString() %> <span class="text-sm font-normal text-gray-500">km</span></p>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-daily-rate">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Daily Rate</p>
+        <p class="text-xl font-bold text-gray-900 mt-1">AED <%= (car.daily_price || 0).toFixed(0) %></p>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-utilization">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Utilization</p>
+        <p class="text-xl font-bold text-gray-900 mt-1"><%= utilization.rate %>%</p>
+        <p class="text-xs text-gray-500"><%= utilization.bookedDays %>/<%= utilization.totalDays %> days</p>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-revenue">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Revenue (30d)</p>
+        <p class="text-xl font-bold text-gray-900 mt-1">AED <%= revenue.toLocaleString() %></p>
+      </div>
+    </div>
+
+    <!-- Vehicle Specifications -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Specifications</h2>
+      </div>
+      <div class="p-6">
+        <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4">
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Category</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900"><%= car.category %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Color</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900"><%= car.color || '-' %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Seats</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900"><%= car.seats || 5 %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Transmission</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900 capitalize"><%= car.transmission || 'automatic' %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Fuel Type</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900 capitalize"><%= car.fuel_type || 'petrol' %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Engine</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900"><%= car.engine_size || '-' %></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Pricing -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Pricing (AED)</h2>
+      </div>
+      <div class="p-6">
+        <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Daily Rate</dt>
+            <dd class="mt-1 text-sm font-bold text-gray-900"><%= (car.daily_price || 0).toFixed(2) %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Weekly Rate</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900"><%= car.weekly_rate ? car.weekly_rate.toFixed(2) : '-' %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Monthly Rate</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900"><%= car.monthly_rate ? car.monthly_rate.toFixed(2) : '-' %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Security Deposit</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900"><%= (car.deposit_amount || 0).toFixed(2) %></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Recent Bookings -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-gray-900">Recent Bookings</h2>
+        <a href="/bookings?search=<%= car.plate_number %>" class="text-sm text-blue-600 hover:text-blue-700 font-medium" data-testid="link-all-bookings">View All</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="bg-gray-50">
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Dates</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+              <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <% if (recentBookings.length === 0) { %>
+              <tr>
+                <td colspan="4" class="px-5 py-8 text-center text-sm text-gray-500">No bookings found for this vehicle</td>
+              </tr>
+            <% } else { %>
+              <% recentBookings.forEach(booking => { %>
+                <tr class="hover:bg-gray-50" data-testid="row-booking-<%= booking.id %>">
+                  <td class="px-5 py-3 text-sm font-medium text-gray-900"><%= booking.customer_name %></td>
+                  <td class="px-5 py-3 text-sm text-gray-600">
+                    <%= new Date(booking.start_date).toLocaleDateString() %> - <%= new Date(booking.end_date).toLocaleDateString() %>
+                  </td>
+                  <td class="px-5 py-3">
+                    <% const bookingStatusColor = booking.status === 'CONFIRMED' ? 'bg-green-100 text-green-700' : 
+                       booking.status === 'ACTIVE' ? 'bg-blue-100 text-blue-700' : 
+                       booking.status === 'COMPLETED' ? 'bg-gray-100 text-gray-700' : 
+                       booking.status === 'CANCELLED' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'; %>
+                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium <%= bookingStatusColor %>"><%= booking.status %></span>
+                  </td>
+                  <td class="px-5 py-3 text-sm font-medium text-gray-900 text-right">AED <%= (booking.total_amount || 0).toFixed(0) %></td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Odometer History -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-gray-900">Odometer History</h2>
+        <button onclick="document.getElementById('odometer-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100" data-testid="button-update-odometer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Update Odometer
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="bg-gray-50">
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Date</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Reading (km)</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Source</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Notes</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <% if (odometerHistory.length === 0) { %>
+              <tr>
+                <td colspan="4" class="px-5 py-8 text-center text-sm text-gray-500">No odometer records found</td>
+              </tr>
+            <% } else { %>
+              <% odometerHistory.forEach(record => { %>
+                <tr class="hover:bg-gray-50" data-testid="row-odometer-<%= record.id %>">
+                  <td class="px-5 py-3 text-sm text-gray-600"><%= new Date(record.created_at).toLocaleString() %></td>
+                  <td class="px-5 py-3 text-sm font-medium text-gray-900"><%= record.reading.toLocaleString() %></td>
+                  <td class="px-5 py-3">
+                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 capitalize"><%= record.source %></span>
+                  </td>
+                  <td class="px-5 py-3 text-sm text-gray-600"><%= record.notes || '-' %></td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Maintenance History -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-gray-900">Maintenance History</h2>
+        <a href="/maintenance/new?car_id=<%= car.id %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100" data-testid="button-add-maintenance">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add Service
+        </a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="bg-gray-50">
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Date</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Type</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+              <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Cost</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <% if (maintenanceHistory.length === 0) { %>
+              <tr>
+                <td colspan="4" class="px-5 py-8 text-center text-sm text-gray-500">No maintenance records found</td>
+              </tr>
+            <% } else { %>
+              <% maintenanceHistory.forEach(record => { %>
+                <tr class="hover:bg-gray-50" data-testid="row-maintenance-<%= record.id %>">
+                  <td class="px-5 py-3 text-sm text-gray-600"><%= record.scheduled_date ? new Date(record.scheduled_date).toLocaleDateString() : '-' %></td>
+                  <td class="px-5 py-3 text-sm font-medium text-gray-900 capitalize"><%= record.type.replace(/_/g, ' ') %></td>
+                  <td class="px-5 py-3">
+                    <% const maintenanceStatusColor = record.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 
+                       record.status === 'IN_WORKSHOP' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'; %>
+                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium <%= maintenanceStatusColor %>"><%= record.status %></span>
+                  </td>
+                  <td class="px-5 py-3 text-sm font-medium text-gray-900 text-right">AED <%= (record.cost || 0).toFixed(0) %></td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Sidebar -->
+  <div class="space-y-6">
+    
+    <!-- Branch & Assignment -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Location</h2>
+      </div>
+      <div class="p-6">
+        <dl class="space-y-3">
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Branch</dt>
+            <dd class="mt-1 text-sm font-medium text-gray-900"><%= car.branch_name || 'Unassigned' %></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Insurance & Registration -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Documents</h2>
+      </div>
+      <div class="p-6">
+        <dl class="space-y-4">
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Insurance</dt>
+            <dd class="mt-1">
+              <p class="text-sm font-medium text-gray-900"><%= car.insurance_company || 'Not set' %></p>
+              <% if (car.insurance_policy) { %><p class="text-xs text-gray-500">Policy: <%= car.insurance_policy %></p><% } %>
+              <% if (car.insurance_expiry) { %>
+                <p class="text-xs mt-1 <%= insuranceExpired ? 'text-red-600 font-medium' : (insuranceExpiringSoon ? 'text-amber-600 font-medium' : 'text-gray-500') %>">
+                  Expires: <%= new Date(car.insurance_expiry).toLocaleDateString() %>
+                  <% if (insuranceExpired) { %>(Expired)<% } else if (insuranceExpiringSoon) { %>(Expiring Soon)<% } %>
+                </p>
+              <% } %>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Registration</dt>
+            <dd class="mt-1">
+              <% if (car.registration_expiry) { %>
+                <p class="text-sm <%= registrationExpired ? 'text-red-600 font-medium' : (registrationExpiringSoon ? 'text-amber-600 font-medium' : 'text-gray-900') %>">
+                  Expires: <%= new Date(car.registration_expiry).toLocaleDateString() %>
+                  <% if (registrationExpired) { %>(Expired)<% } else if (registrationExpiringSoon) { %>(Expiring Soon)<% } %>
+                </p>
+              <% } else { %>
+                <p class="text-sm text-gray-500">Not set</p>
+              <% } %>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Service Info -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Next Service</h2>
+      </div>
+      <div class="p-6">
+        <dl class="space-y-3">
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">By Date</dt>
+            <dd class="mt-1 text-sm <%= serviceDue ? 'text-red-600 font-medium' : (serviceUpcoming ? 'text-amber-600 font-medium' : 'text-gray-900') %>">
+              <%= car.next_service_date ? new Date(car.next_service_date).toLocaleDateString() : 'Not scheduled' %>
+              <% if (serviceDue) { %><span class="text-red-600">(Overdue)</span><% } %>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">By Odometer</dt>
+            <dd class="mt-1 text-sm <%= odometerServiceDue ? 'text-red-600 font-medium' : 'text-gray-900' %>">
+              <%= car.next_service_odometer ? car.next_service_odometer.toLocaleString() + ' km' : 'Not set' %>
+              <% if (odometerServiceDue) { %><span class="text-red-600">(Due)</span><% } %>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Financial Info -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Financial</h2>
+      </div>
+      <div class="p-6">
+        <dl class="space-y-3">
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Purchase Date</dt>
+            <dd class="mt-1 text-sm text-gray-900"><%= car.purchase_date ? new Date(car.purchase_date).toLocaleDateString() : '-' %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Purchase Price</dt>
+            <dd class="mt-1 text-sm text-gray-900"><%= car.purchase_price ? 'AED ' + car.purchase_price.toLocaleString() : '-' %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Current Value</dt>
+            <dd class="mt-1 text-sm text-gray-900"><%= car.current_value ? 'AED ' + car.current_value.toLocaleString() : '-' %></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Depreciation Rate</dt>
+            <dd class="mt-1 text-sm text-gray-900"><%= car.depreciation_rate || 0 %>% per year</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <% if (car.notes) { %>
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Notes</h2>
+      </div>
+      <div class="p-6">
+        <p class="text-sm text-gray-700 whitespace-pre-wrap"><%= car.notes %></p>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Quick Actions -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <h2 class="text-lg font-semibold text-gray-900">Quick Actions</h2>
+      </div>
+      <div class="p-4 space-y-2">
+        <a href="/bookings/new?car_id=<%= car.id %>" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors" data-testid="action-new-booking">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          Create Booking
+        </a>
+        <a href="/maintenance/new?car_id=<%= car.id %>" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors" data-testid="action-new-maintenance">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Schedule Service
+        </a>
+        <form action="/cars/<%= car.id %>/status" method="POST" class="block">
+          <input type="hidden" name="status" value="<%= car.status === 'AVAILABLE' ? 'IDLE' : 'AVAILABLE' %>">
+          <button type="submit" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors w-full text-left" data-testid="action-toggle-status">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+            </svg>
+            <%= car.status === 'AVAILABLE' ? 'Mark as Idle' : 'Mark as Available' %>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Odometer Update Modal -->
+<div id="odometer-modal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+  <div class="flex items-center justify-center min-h-screen px-4">
+    <div class="fixed inset-0 bg-black/50" onclick="document.getElementById('odometer-modal').classList.add('hidden')"></div>
+    <div class="relative bg-white rounded-xl shadow-xl max-w-md w-full">
+      <div class="px-6 py-4 border-b border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-900">Update Odometer Reading</h3>
+      </div>
+      <form action="/cars/<%= car.id %>/odometer" method="POST">
+        <div class="p-6 space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Current Reading: <span class="font-bold"><%= (car.current_odometer || 0).toLocaleString() %> km</span></label>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">New Reading (km) <span class="text-red-500">*</span></label>
+            <input type="number" name="reading" min="<%= car.current_odometer || 0 %>" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-new-odometer" placeholder="Enter new reading">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Source</label>
+            <select name="source" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-odometer-source">
+              <option value="manual">Manual Entry</option>
+              <option value="rental_return">Rental Return</option>
+              <option value="service">Service Visit</option>
+              <option value="inspection">Inspection</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+            <textarea name="notes" rows="2" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-odometer-notes" placeholder="Optional notes"></textarea>
+          </div>
+        </div>
+        <div class="px-6 py-4 border-t border-gray-200 flex justify-end gap-3">
+          <button type="button" onclick="document.getElementById('odometer-modal').classList.add('hidden')" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-cancel-odometer">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save-odometer">Update Odometer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

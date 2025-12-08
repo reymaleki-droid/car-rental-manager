@@ -1220,7 +1220,7 @@ app.get("/cars", authenticateToken, requirePermission('fleet.view'), (req, res) 
   const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
   const search = (req.query.search as string) || '';
   
-  const validSortColumns = ['brand', 'model', 'plate_number', 'category', 'daily_base_price', 'status', 'created_at'];
+  const validSortColumns = ['brand', 'model', 'plate_number', 'category', 'daily_price', 'status', 'created_at'];
   const orderColumn = validSortColumns.includes(sortBy) ? `c.${sortBy}` : 'c.created_at';
   
   let baseQuery = `FROM cars c LEFT JOIN branches b ON c.branch_id = b.id`;
@@ -1251,22 +1251,131 @@ app.get("/cars", authenticateToken, requirePermission('fleet.view'), (req, res) 
 
 app.get("/cars/new", authenticateToken, requirePermission('fleet.create'), (req, res) => {
   const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
-  res.render("car_form", { active: 'cars', title: 'Add Car', car: null, branches, statuses: CAR_STATUSES, error: null });
+  res.render("car_form", { active: 'cars', title: 'Add Vehicle', car: null, branches, statuses: CAR_STATUSES, error: null });
 });
 
 app.get("/cars/:id/edit", authenticateToken, requirePermission('fleet.edit'), (req, res) => {
   const car = db.prepare("SELECT * FROM cars WHERE id = ?").get(req.params.id);
   if (!car) return res.redirect("/cars?error=Car not found");
   const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
-  res.render("car_form", { active: 'cars', title: 'Edit Car', car, branches, statuses: CAR_STATUSES, error: null });
+  res.render("car_form", { active: 'cars', title: 'Edit Vehicle', car, branches, statuses: CAR_STATUSES, error: null });
+});
+
+// Vehicle Detail Page
+app.get("/cars/:id", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  const car = db.prepare("SELECT c.*, b.name as branch_name FROM cars c LEFT JOIN branches b ON c.branch_id = b.id WHERE c.id = ?").get(req.params.id) as any;
+  if (!car) return res.redirect("/cars?error=Vehicle not found");
+  
+  // Get recent bookings for this vehicle
+  const recentBookings = db.prepare(`
+    SELECT b.*, c.full_name as customer_name 
+    FROM bookings b 
+    LEFT JOIN customers c ON b.customer_id = c.id 
+    WHERE b.car_id = ? 
+    ORDER BY b.start_datetime DESC 
+    LIMIT 10
+  `).all(req.params.id) as any[];
+  
+  // Get odometer history
+  const odometerHistory = db.prepare(`
+    SELECT * FROM odometer_history 
+    WHERE car_id = ? 
+    ORDER BY created_at DESC 
+    LIMIT 20
+  `).all(req.params.id) as any[];
+  
+  // Get maintenance history
+  const maintenanceHistory = db.prepare(`
+    SELECT * FROM maintenance 
+    WHERE car_id = ? 
+    ORDER BY scheduled_date DESC 
+    LIMIT 10
+  `).all(req.params.id) as any[];
+  
+  // Calculate utilization (last 30 days)
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  const utilizationData = db.prepare(`
+    SELECT 
+      SUM(CASE 
+        WHEN end_datetime > start_datetime 
+        THEN CAST((julianday(MIN(end_datetime, datetime('now'))) - julianday(MAX(start_datetime, ?))) AS INTEGER)
+        ELSE 0 
+      END) as booked_days
+    FROM bookings 
+    WHERE car_id = ? 
+    AND status NOT IN ('CANCELLED', 'NO_SHOW')
+    AND start_datetime >= ?
+  `).get(thirtyDaysAgo.toISOString(), req.params.id, thirtyDaysAgo.toISOString()) as any;
+  
+  const bookedDays = Math.max(0, utilizationData?.booked_days || 0);
+  const totalDays = 30;
+  const utilizationRate = Math.round((bookedDays / totalDays) * 100);
+  const utilization = { rate: utilizationRate, bookedDays, totalDays };
+  
+  // Calculate revenue (last 30 days)
+  const revenueData = db.prepare(`
+    SELECT COALESCE(SUM(total_price), 0) as revenue 
+    FROM bookings 
+    WHERE car_id = ? 
+    AND status NOT IN ('CANCELLED', 'NO_SHOW')
+    AND start_datetime >= ?
+  `).get(req.params.id, thirtyDaysAgo.toISOString()) as any;
+  const revenue = revenueData?.revenue || 0;
+  
+  res.render("car_detail", { 
+    active: 'cars', 
+    car, 
+    recentBookings, 
+    odometerHistory, 
+    maintenanceHistory,
+    utilization,
+    revenue,
+    success: req.query.success, 
+    error: req.query.error 
+  });
 });
 
 app.post("/cars/add", authenticateToken, requirePermission('fleet.create'), (req, res) => {
   try {
-    const { branch_id, brand, model, year, plate_number, category, daily_base_price, status } = req.body;
-    const result = db.prepare("INSERT INTO cars (branch_id, brand, model, year, plate_number, category, daily_base_price, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(branch_id || null, brand, model, parseInt(year), plate_number, category, parseFloat(daily_base_price), status || 'AVAILABLE');
+    const { 
+      branch_id, brand, model, year, plate_number, vin_number, category, 
+      color, seats, transmission, fuel_type, engine_size,
+      daily_base_price, weekly_rate, monthly_rate, deposit_amount,
+      current_odometer, next_service_date, next_service_odometer,
+      insurance_company, insurance_policy, insurance_expiry, registration_expiry,
+      purchase_date, purchase_price, current_value, depreciation_rate,
+      status, notes
+    } = req.body;
+    
+    const result = db.prepare(`
+      INSERT INTO cars (
+        branch_id, brand, model, year, plate_number, vin_number, category,
+        color, seats, transmission, fuel_type, engine_size,
+        daily_price, weekly_rate, monthly_rate, deposit_amount,
+        current_odometer, last_odometer_update, next_service_date, next_service_odometer,
+        insurance_company, insurance_policy, insurance_expiry, registration_expiry,
+        purchase_date, purchase_price, current_value, depreciation_rate,
+        status, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      branch_id || null, brand, model, parseInt(year), plate_number, vin_number || null, category,
+      color || null, parseInt(seats) || 5, transmission || 'automatic', fuel_type || 'petrol', engine_size || null,
+      parseFloat(daily_base_price), weekly_rate ? parseFloat(weekly_rate) : null, monthly_rate ? parseFloat(monthly_rate) : null, parseFloat(deposit_amount) || 0,
+      parseInt(current_odometer) || 0, next_service_date || null, next_service_odometer ? parseInt(next_service_odometer) : null,
+      insurance_company || null, insurance_policy || null, insurance_expiry || null, registration_expiry || null,
+      purchase_date || null, purchase_price ? parseFloat(purchase_price) : null, current_value ? parseFloat(current_value) : null, parseFloat(depreciation_rate) || 0,
+      status || 'AVAILABLE', notes || null
+    );
+    
+    // Add initial odometer reading to history
+    if (current_odometer && parseInt(current_odometer) > 0) {
+      db.prepare(`INSERT INTO odometer_history (car_id, reading, source, recorded_by, notes) VALUES (?, ?, 'initial', ?, 'Initial odometer reading')`)
+        .run(result.lastInsertRowid, parseInt(current_odometer), req.admin.id);
+    }
+    
     logAudit(req.admin.id, 'create', 'car', result.lastInsertRowid as number, null, { brand, model, plate_number }, req);
-    res.redirect("/cars?success=Car added successfully");
+    res.redirect("/cars/" + result.lastInsertRowid + "?success=Vehicle added successfully");
   } catch (error: any) {
     res.redirect("/cars?error=" + encodeURIComponent(error.message));
   }
@@ -1274,13 +1383,102 @@ app.post("/cars/add", authenticateToken, requirePermission('fleet.create'), (req
 
 app.post("/cars/:id/edit", authenticateToken, requirePermission('fleet.edit'), (req, res) => {
   try {
-    const { branch_id, brand, model, year, plate_number, category, daily_base_price, status } = req.body;
-    const oldCar = db.prepare("SELECT * FROM cars WHERE id = ?").get(req.params.id);
-    db.prepare("UPDATE cars SET branch_id = ?, brand = ?, model = ?, year = ?, plate_number = ?, category = ?, daily_base_price = ?, status = ? WHERE id = ?").run(branch_id || null, brand, model, parseInt(year), plate_number, category, parseFloat(daily_base_price), status, req.params.id);
+    const { 
+      branch_id, brand, model, year, plate_number, vin_number, category, 
+      color, seats, transmission, fuel_type, engine_size,
+      daily_base_price, weekly_rate, monthly_rate, deposit_amount,
+      current_odometer, next_service_date, next_service_odometer,
+      insurance_company, insurance_policy, insurance_expiry, registration_expiry,
+      purchase_date, purchase_price, current_value, depreciation_rate,
+      status, notes
+    } = req.body;
+    
+    const oldCar = db.prepare("SELECT * FROM cars WHERE id = ?").get(req.params.id) as any;
+    if (!oldCar) return res.redirect("/cars?error=Vehicle not found");
+    
+    // Check if odometer changed
+    const newOdometer = parseInt(current_odometer) || 0;
+    const odometerChanged = newOdometer !== (oldCar.current_odometer || 0);
+    
+    db.prepare(`
+      UPDATE cars SET 
+        branch_id = ?, brand = ?, model = ?, year = ?, plate_number = ?, vin_number = ?, category = ?,
+        color = ?, seats = ?, transmission = ?, fuel_type = ?, engine_size = ?,
+        daily_price = ?, weekly_rate = ?, monthly_rate = ?, deposit_amount = ?,
+        current_odometer = ?, last_odometer_update = CASE WHEN ? != current_odometer THEN datetime('now') ELSE last_odometer_update END,
+        next_service_date = ?, next_service_odometer = ?,
+        insurance_company = ?, insurance_policy = ?, insurance_expiry = ?, registration_expiry = ?,
+        purchase_date = ?, purchase_price = ?, current_value = ?, depreciation_rate = ?,
+        status = ?, notes = ?
+      WHERE id = ?
+    `).run(
+      branch_id || null, brand, model, parseInt(year), plate_number, vin_number || null, category,
+      color || null, parseInt(seats) || 5, transmission || 'automatic', fuel_type || 'petrol', engine_size || null,
+      parseFloat(daily_base_price), weekly_rate ? parseFloat(weekly_rate) : null, monthly_rate ? parseFloat(monthly_rate) : null, parseFloat(deposit_amount) || 0,
+      newOdometer, newOdometer,
+      next_service_date || null, next_service_odometer ? parseInt(next_service_odometer) : null,
+      insurance_company || null, insurance_policy || null, insurance_expiry || null, registration_expiry || null,
+      purchase_date || null, purchase_price ? parseFloat(purchase_price) : null, current_value ? parseFloat(current_value) : null, parseFloat(depreciation_rate) || 0,
+      status, notes || null,
+      req.params.id
+    );
+    
+    // Log odometer change to history
+    if (odometerChanged && newOdometer > (oldCar.current_odometer || 0)) {
+      db.prepare(`INSERT INTO odometer_history (car_id, reading, source, recorded_by, notes) VALUES (?, ?, 'manual', ?, 'Updated via vehicle form')`)
+        .run(req.params.id, newOdometer, req.admin.id);
+    }
+    
     logAudit(req.admin.id, 'update', 'car', parseInt(req.params.id), oldCar, { brand, model, plate_number, status }, req);
-    res.redirect("/cars?success=Car updated");
+    res.redirect("/cars/" + req.params.id + "?success=Vehicle updated");
   } catch (error: any) {
-    res.redirect("/cars?error=" + encodeURIComponent(error.message));
+    res.redirect("/cars/" + req.params.id + "/edit?error=" + encodeURIComponent(error.message));
+  }
+});
+
+// Odometer Update
+app.post("/cars/:id/odometer", authenticateToken, requirePermission('fleet.edit'), (req, res) => {
+  try {
+    const { reading, source, notes } = req.body;
+    const car = db.prepare("SELECT * FROM cars WHERE id = ?").get(req.params.id) as any;
+    if (!car) return res.redirect("/cars?error=Vehicle not found");
+    
+    const newReading = parseInt(reading);
+    if (isNaN(newReading) || newReading < (car.current_odometer || 0)) {
+      return res.redirect("/cars/" + req.params.id + "?error=Odometer reading must be greater than current reading");
+    }
+    
+    // Update car odometer
+    db.prepare("UPDATE cars SET current_odometer = ?, last_odometer_update = datetime('now') WHERE id = ?")
+      .run(newReading, req.params.id);
+    
+    // Add to history
+    db.prepare("INSERT INTO odometer_history (car_id, reading, source, recorded_by, notes) VALUES (?, ?, ?, ?, ?)")
+      .run(req.params.id, newReading, source || 'manual', req.admin.id, notes || null);
+    
+    logAudit(req.admin.id, 'update', 'car', parseInt(req.params.id), { current_odometer: car.current_odometer }, { current_odometer: newReading }, req);
+    res.redirect("/cars/" + req.params.id + "?success=Odometer updated to " + newReading.toLocaleString() + " km");
+  } catch (error: any) {
+    res.redirect("/cars/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+// Status Update
+app.post("/cars/:id/status", authenticateToken, requirePermission('fleet.edit'), (req, res) => {
+  try {
+    const { status } = req.body;
+    const oldCar = db.prepare("SELECT * FROM cars WHERE id = ?").get(req.params.id) as any;
+    if (!oldCar) return res.redirect("/cars?error=Vehicle not found");
+    
+    if (!CAR_STATUSES.includes(status)) {
+      return res.redirect("/cars/" + req.params.id + "?error=Invalid status");
+    }
+    
+    db.prepare("UPDATE cars SET status = ? WHERE id = ?").run(status, req.params.id);
+    logAudit(req.admin.id, 'update', 'car', parseInt(req.params.id), { status: oldCar.status }, { status }, req);
+    res.redirect("/cars/" + req.params.id + "?success=Status updated to " + status);
+  } catch (error: any) {
+    res.redirect("/cars/" + req.params.id + "?error=" + encodeURIComponent(error.message));
   }
 });
 
@@ -1289,7 +1487,7 @@ app.post("/cars/:id/delete", authenticateToken, requirePermission('fleet.delete'
     const oldCar = db.prepare("SELECT * FROM cars WHERE id = ?").get(req.params.id);
     db.prepare("DELETE FROM cars WHERE id = ?").run(req.params.id);
     logAudit(req.admin.id, 'delete', 'car', parseInt(req.params.id), oldCar, null, req);
-    res.redirect("/cars?success=Car deleted");
+    res.redirect("/cars?success=Vehicle deleted");
   } catch (error: any) {
     res.redirect("/cars?error=" + encodeURIComponent(error.message));
   }

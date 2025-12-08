@@ -187,8 +187,8 @@
             <select name="car_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required id="carSelect" onchange="updatePrice()" data-testid="input-car">
               <option value="">Select car</option>
               <% availableCars.forEach(car => { %>
-                <option value="<%= car.id %>" data-price="<%= car.daily_base_price || car.daily_price %>">
-                  <%= car.brand %> <%= car.model %> - AED <%= (car.daily_base_price || car.daily_price || 0).toFixed(0) %>/day
+                <option value="<%= car.id %>" data-price="<%= car.daily_price || 0 %>">
+                  <%= car.brand %> <%= car.model %> - AED <%= (car.daily_price || 0).toFixed(0) %>/day
                 </option>
               <% }) %>
             </select>
