@@ -1,96 +1,78 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= title %> - RentOS Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { active: 'rates' }) %>
-    
-    <main class="main-content">
-      <div class="page-header">
-        <h2><%= title %></h2>
+<%- include('partials/header', { title: title, active: 'rates' }) %>
+
+<div class="mb-6">
+  <a href="/rates" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-2">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+    </svg>
+    Back to Rate Tables
+  </a>
+  <h1 class="text-2xl font-semibold text-gray-900"><%= title %></h1>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden max-w-2xl">
+  <form method="POST" action="<%= rate && rate.id ? '/rates/' + rate.id : '/rates' %>" class="p-6 space-y-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Car Category <span class="text-red-500">*</span></label>
+        <% if (categories.length > 0) { %>
+          <select name="car_category" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-category">
+            <option value="">Select a category</option>
+            <% categories.forEach(c => { %>
+              <option value="<%= c %>" <%= rate && rate.car_category === c ? 'selected' : '' %>><%= c %></option>
+            <% }) %>
+          </select>
+        <% } else { %>
+          <input type="text" name="car_category" value="<%= rate ? rate.car_category : '' %>" required placeholder="e.g., Economy, SUV, Luxury" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-category">
+          <p class="text-xs text-gray-500 mt-1">Add cars with categories first to see them here</p>
+        <% } %>
       </div>
-
-      <% if (error) { %>
-        <div class="alert alert-error"><%= error %></div>
-      <% } %>
-
-      <div class="card">
-        <div class="card-body">
-          <form method="POST" action="<%= rate && rate.id ? '/rates/' + rate.id : '/rates' %>">
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label required">Car Category</label>
-                <% if (categories.length > 0) { %>
-                  <select name="car_category" class="form-select" required data-testid="select-category">
-                    <option value="">Select a category</option>
-                    <% categories.forEach(c => { %>
-                      <option value="<%= c %>" <%= rate && rate.car_category === c ? 'selected' : '' %>><%= c %></option>
-                    <% }) %>
-                  </select>
-                <% } else { %>
-                  <input type="text" name="car_category" class="form-input" value="<%= rate ? rate.car_category : '' %>" required placeholder="e.g., Economy, SUV, Luxury" data-testid="input-category">
-                  <small style="color: var(--gray-500)">Add cars with categories first to see them here</small>
-                <% } %>
-              </div>
-              <div class="form-group">
-                <label class="form-label required">Season</label>
-                <select name="season" class="form-select" required data-testid="select-season">
-                  <% seasons.forEach(s => { %>
-                    <option value="<%= s %>" <%= rate && rate.season === s ? 'selected' : '' %>><%= s %></option>
-                  <% }) %>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label required">Sales Channel</label>
-                <select name="sales_channel" class="form-select" required data-testid="select-channel">
-                  <% channels.forEach(c => { %>
-                    <option value="<%= c %>" <%= rate && rate.sales_channel === c ? 'selected' : '' %>><%= c %></option>
-                  <% }) %>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Minimum Days</label>
-                <input type="number" name="min_days" class="form-input" value="<%= rate ? rate.min_days : '1' %>" min="1" data-testid="input-min-days">
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label required">Daily Rate ($)</label>
-                <input type="number" step="0.01" name="daily_rate" class="form-input" value="<%= rate ? rate.daily_rate : '' %>" required data-testid="input-daily-rate">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Discount (%)</label>
-                <input type="number" step="0.01" name="discount_percent" class="form-input" value="<%= rate ? rate.discount_percent : '0' %>" min="0" max="100" data-testid="input-discount">
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer">
-                <input type="checkbox" name="is_active" <%= !rate || rate.is_active ? 'checked' : '' %> data-testid="checkbox-active">
-                <span class="form-label" style="margin-bottom: 0">Active</span>
-              </label>
-            </div>
-
-            <div class="form-actions">
-              <button type="submit" class="btn btn-primary" data-testid="button-save"><%= rate && rate.id ? 'Update Rate Rule' : 'Create Rate Rule' %></button>
-              <a href="/rates" class="btn btn-secondary" data-testid="button-cancel">Cancel</a>
-            </div>
-          </form>
-        </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Season <span class="text-red-500">*</span></label>
+        <select name="season" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-season">
+          <% seasons.forEach(s => { %>
+            <option value="<%= s %>" <%= rate && rate.season === s ? 'selected' : '' %>><%= s %></option>
+          <% }) %>
+        </select>
       </div>
-    </main>
-  </div>
-</body>
-</html>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Sales Channel <span class="text-red-500">*</span></label>
+        <select name="sales_channel" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-channel">
+          <% channels.forEach(c => { %>
+            <option value="<%= c %>" <%= rate && rate.sales_channel === c ? 'selected' : '' %>><%= c %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Minimum Days</label>
+        <input type="number" name="min_days" value="<%= rate ? rate.min_days : '1' %>" min="1" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-min-days">
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Daily Rate (AED) <span class="text-red-500">*</span></label>
+        <input type="number" step="0.01" name="daily_rate" value="<%= rate ? rate.daily_rate : '' %>" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-daily-rate">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Discount (%)</label>
+        <input type="number" step="0.01" name="discount_percent" value="<%= rate ? rate.discount_percent : '0' %>" min="0" max="100" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-discount">
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <input type="checkbox" name="is_active" id="is_active" <%= !rate || rate.is_active ? 'checked' : '' %> class="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500" data-testid="checkbox-active">
+      <label for="is_active" class="text-sm font-medium text-gray-700 cursor-pointer">Active</label>
+    </div>
+
+    <div class="flex items-center gap-3 pt-4 border-t border-gray-200">
+      <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save"><%= rate && rate.id ? 'Update Rate Rule' : 'Create Rate Rule' %></button>
+      <a href="/rates" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-cancel">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<%- include('partials/footer') %>

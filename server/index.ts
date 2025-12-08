@@ -988,6 +988,7 @@ app.get("/dashboard", authenticateToken, (req, res) => {
   const totalCustomers = (db.prepare("SELECT COUNT(*) as count FROM customers").get() as any).count;
   const pendingFines = (db.prepare("SELECT COUNT(*) as count FROM fines WHERE status = 'PENDING'").get() as any).count;
   const inWorkshop = (db.prepare("SELECT COUNT(*) as count FROM maintenance WHERE status = 'IN_WORKSHOP'").get() as any).count;
+  const branches = (db.prepare("SELECT COUNT(*) as count FROM branches").get() as any).count;
 
   const recentBookings = db.prepare(`
     SELECT b.*, c.full_name as customer_name, car.brand, car.model, br.name as branch_name
@@ -998,7 +999,7 @@ app.get("/dashboard", authenticateToken, (req, res) => {
     ORDER BY b.created_at DESC LIMIT 5
   `).all();
 
-  res.render("dashboard", { active: 'dashboard', stats: { totalCars, availableCars, totalBookings, activeBookings, revenue, totalCustomers, pendingFines, inWorkshop }, recentBookings });
+  res.render("dashboard", { active: 'dashboard', stats: { totalCars, availableCars, totalBookings, activeBookings, revenue, totalCustomers, pendingFines, inWorkshop, branches }, recentBookings });
 });
 
 // Branches

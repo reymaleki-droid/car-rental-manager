@@ -1,105 +1,171 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard - RentOS Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { active: 'dashboard' }) %>
+<%- include('partials/header', { title: 'Dashboard', active: 'dashboard' }) %>
 
-    <main class="main-content">
-      <div class="page-header">
-        <h2>Dashboard</h2>
-        <span style="color: #6b7280; font-size: 0.875rem;">RentOS v2</span>
-      </div>
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900">Dashboard</h1>
+  <p class="text-sm text-gray-500 mt-1">Welcome back! Here's an overview of your fleet operations.</p>
+</div>
 
-      <div class="stats-grid">
-        <div class="stat-card" data-testid="stat-total-cars">
-          <div class="label">Total Fleet</div>
-          <div class="value"><%= stats.totalCars %></div>
-          <div class="subtext"><%= stats.availableCars %> available</div>
-        </div>
-        <div class="stat-card" data-testid="stat-active-bookings">
-          <div class="label">Active Bookings</div>
-          <div class="value"><%= stats.activeBookings %></div>
-          <div class="subtext"><%= stats.totalBookings %> total</div>
-        </div>
-        <div class="stat-card" data-testid="stat-revenue">
-          <div class="label">Revenue</div>
-          <div class="value">$<%= stats.revenue.toFixed(2) %></div>
-          <div class="subtext">from bookings</div>
-        </div>
-        <div class="stat-card" data-testid="stat-customers">
-          <div class="label">Customers</div>
-          <div class="value"><%= stats.totalCustomers %></div>
-        </div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow" data-testid="stat-total-cars">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500">Total Fleet</p>
+        <p class="text-3xl font-bold text-gray-900 mt-1"><%= stats.totalCars %></p>
+        <p class="text-sm text-gray-500 mt-1"><%= stats.availableCars %> available</p>
       </div>
-
-      <div class="stats-grid">
-        <div class="stat-card" data-testid="stat-pending-fines">
-          <div class="label">Pending Fines</div>
-          <div class="value"><%= stats.pendingFines %></div>
-          <div class="subtext"><a href="/fines?status=PENDING">View all</a></div>
-        </div>
-        <div class="stat-card" data-testid="stat-in-workshop">
-          <div class="label">In Workshop</div>
-          <div class="value"><%= stats.inWorkshop %></div>
-          <div class="subtext"><a href="/maintenance?status=IN_WORKSHOP">View all</a></div>
-        </div>
+      <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+          <circle cx="7" cy="17" r="2"/>
+          <circle cx="17" cy="17" r="2"/>
+        </svg>
       </div>
-
-      <div class="card">
-        <div class="card-header">Recent Bookings</div>
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Customer</th>
-                <th>Car</th>
-                <th>Branch</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% if (recentBookings.length === 0) { %>
-                <tr>
-                  <td colspan="7" class="empty-state">No bookings yet</td>
-                </tr>
-              <% } else { %>
-                <% recentBookings.forEach(booking => { %>
-                  <tr data-testid="row-booking-<%= booking.id %>">
-                    <td class="mono">#<%= booking.id %></td>
-                    <td><%= booking.customer_name %></td>
-                    <td><%= booking.brand %> <%= booking.model %></td>
-                    <td><%= booking.branch_name || '-' %></td>
-                    <td>$<%= booking.total_price.toFixed(2) %></td>
-                    <td>
-                      <span class="badge <%= 
-                        booking.status === 'COMPLETED' ? 'badge-success' : 
-                        booking.status === 'ACTIVE' || booking.status === 'CONFIRMED' ? 'badge-info' : 
-                        booking.status === 'CANCELLED' || booking.status === 'OVERDUE' ? 'badge-danger' : 'badge-gray' 
-                      %>"><%= booking.status %></span>
-                    </td>
-                    <td>
-                      <a href="/booking/<%= booking.id %>" class="btn btn-secondary btn-sm" data-testid="button-view-<%= booking.id %>">View</a>
-                    </td>
-                  </tr>
-                <% }) %>
-              <% } %>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </main>
+    </div>
   </div>
-</body>
-</html>
+
+  <div class="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow" data-testid="stat-active-bookings">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500">Active Bookings</p>
+        <p class="text-3xl font-bold text-gray-900 mt-1"><%= stats.activeBookings %></p>
+        <p class="text-sm text-gray-500 mt-1"><%= stats.totalBookings %> total</p>
+      </div>
+      <div class="w-12 h-12 rounded-xl bg-green-50 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow" data-testid="stat-revenue">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500">Revenue</p>
+        <p class="text-3xl font-bold text-gray-900 mt-1">AED <%= stats.revenue.toFixed(0) %></p>
+        <p class="text-sm text-gray-500 mt-1">from bookings</p>
+      </div>
+      <div class="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow" data-testid="stat-customers">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500">Customers</p>
+        <p class="text-3xl font-bold text-gray-900 mt-1"><%= stats.totalCustomers %></p>
+        <p class="text-sm text-gray-500 mt-1">registered</p>
+      </div>
+      <div class="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+  <div class="bg-gradient-to-br from-orange-500 to-red-500 rounded-xl p-5 text-white" data-testid="stat-pending-fines">
+    <div class="flex items-center justify-between mb-3">
+      <p class="text-sm font-medium text-orange-100">Pending Fines</p>
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-orange-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+      </svg>
+    </div>
+    <p class="text-4xl font-bold"><%= stats.pendingFines %></p>
+    <a href="/fines?status=PENDING" class="inline-flex items-center gap-1 mt-3 text-sm text-orange-100 hover:text-white">
+      View all
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+    </a>
+  </div>
+
+  <div class="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl p-5 text-white" data-testid="stat-in-workshop">
+    <div class="flex items-center justify-between mb-3">
+      <p class="text-sm font-medium text-blue-100">In Workshop</p>
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+    </div>
+    <p class="text-4xl font-bold"><%= stats.inWorkshop %></p>
+    <a href="/maintenance?status=IN_WORKSHOP" class="inline-flex items-center gap-1 mt-3 text-sm text-blue-100 hover:text-white">
+      View all
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+    </a>
+  </div>
+
+  <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl p-5 text-white" data-testid="stat-branches">
+    <div class="flex items-center justify-between mb-3">
+      <p class="text-sm font-medium text-emerald-100">Branches</p>
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+      </svg>
+    </div>
+    <p class="text-4xl font-bold"><%= stats.branches %></p>
+    <a href="/branches" class="inline-flex items-center gap-1 mt-3 text-sm text-emerald-100 hover:text-white">
+      Manage branches
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+    </a>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+    <h2 class="text-lg font-semibold text-gray-900">Recent Bookings</h2>
+    <a href="/bookings" class="text-sm text-blue-600 hover:text-blue-700 font-medium">View all</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead>
+        <tr class="bg-gray-50">
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">ID</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Vehicle</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Branch</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Total</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% if (recentBookings.length === 0) { %>
+          <tr>
+            <td colspan="7" class="px-5 py-12 text-center text-gray-500">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+              <p class="font-medium">No bookings yet</p>
+              <p class="text-sm mt-1">Create your first booking to get started</p>
+            </td>
+          </tr>
+        <% } else { %>
+          <% recentBookings.forEach(booking => { %>
+            <tr class="hover:bg-gray-50 transition-colors" data-testid="row-booking-<%= booking.id %>">
+              <td class="px-5 py-4 text-sm font-mono text-gray-600">#<%= booking.id %></td>
+              <td class="px-5 py-4 text-sm font-medium text-gray-900"><%= booking.customer_name %></td>
+              <td class="px-5 py-4 text-sm text-gray-600"><%= booking.brand %> <%= booking.model %></td>
+              <td class="px-5 py-4 text-sm text-gray-600"><%= booking.branch_name || '-' %></td>
+              <td class="px-5 py-4 text-sm font-medium text-gray-900">AED <%= booking.total_price.toFixed(0) %></td>
+              <td class="px-5 py-4">
+                <% const statusColor = booking.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 
+                   booking.status === 'ACTIVE' || booking.status === 'CONFIRMED' ? 'bg-blue-100 text-blue-700' :
+                   booking.status === 'CANCELLED' || booking.status === 'OVERDUE' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'; %>
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium <%= statusColor %>"><%= booking.status %></span>
+              </td>
+              <td class="px-5 py-4 text-right">
+                <a href="/booking/<%= booking.id %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-view-<%= booking.id %>">View</a>
+              </td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

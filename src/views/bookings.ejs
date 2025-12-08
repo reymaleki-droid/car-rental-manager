@@ -1,224 +1,209 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bookings - RentOS Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { active: 'bookings' }) %>
+<%- include('partials/header', { title: 'Bookings', active: 'bookings' }) %>
 
-    <main class="main-content">
-      <div class="page-header">
-        <h2>Bookings</h2>
-        <button class="btn btn-primary" onclick="showAddBookingModal()" data-testid="button-add-booking">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          New Booking
-        </button>
-      </div>
-
-      <% if (typeof success !== 'undefined' && success) { %>
-        <div class="alert alert-success"><%= success %></div>
-      <% } %>
-      <% if (typeof error !== 'undefined' && error) { %>
-        <div class="alert alert-error"><%= error %></div>
-      <% } %>
-
-      <div class="card" style="margin-bottom: 1.5rem">
-        <div class="card-body">
-          <form method="GET" action="/bookings" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end">
-            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 150px">
-              <label class="form-label">Branch</label>
-              <select name="branch_id" class="form-select" data-testid="filter-branch">
-                <option value="">All Branches</option>
-                <% branches.forEach(b => { %>
-                  <option value="<%= b.id %>" <%= filters.branch_id == b.id ? 'selected' : '' %>><%= b.name %></option>
-                <% }) %>
-              </select>
-            </div>
-            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 150px">
-              <label class="form-label">Status</label>
-              <select name="status" class="form-select" data-testid="filter-status">
-                <option value="">All Statuses</option>
-                <% statuses.forEach(s => { %>
-                  <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
-                <% }) %>
-              </select>
-            </div>
-            <button type="submit" class="btn btn-secondary" data-testid="button-filter">Filter</button>
-            <a href="/bookings" class="btn btn-secondary" data-testid="button-clear">Clear</a>
-          </form>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Customer</th>
-                <th>Car</th>
-                <th>Branch</th>
-                <th>Dates</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% if (bookings.length === 0) { %>
-                <tr>
-                  <td colspan="8" class="empty-state">No bookings found</td>
-                </tr>
-              <% } else { %>
-                <% bookings.forEach(booking => { %>
-                  <tr data-testid="row-booking-<%= booking.id %>">
-                    <td class="mono">#<%= booking.id %></td>
-                    <td><%= booking.customer_name %></td>
-                    <td>
-                      <%= booking.brand %> <%= booking.model %><br>
-                      <span class="mono" style="font-size: 0.75rem; color: #6b7280;"><%= booking.plate_number %></span>
-                    </td>
-                    <td><%= booking.branch_name || '-' %></td>
-                    <td>
-                      <%= new Date(booking.start_datetime).toLocaleDateString() %> -<br>
-                      <%= new Date(booking.end_datetime).toLocaleDateString() %>
-                    </td>
-                    <td><strong>$<%= booking.total_price.toFixed(2) %></strong></td>
-                    <td>
-                      <span class="badge <%= 
-                        booking.status === 'COMPLETED' ? 'badge-success' : 
-                        booking.status === 'ACTIVE' || booking.status === 'CONFIRMED' ? 'badge-info' : 
-                        booking.status === 'CANCELLED' || booking.status === 'OVERDUE' ? 'badge-danger' : 'badge-gray' 
-                      %>"><%= booking.status %></span>
-                    </td>
-                    <td class="actions">
-                      <a href="/booking/<%= booking.id %>" class="btn btn-secondary btn-sm" data-testid="button-view-<%= booking.id %>">View</a>
-                    </td>
-                  </tr>
-                <% }) %>
-              <% } %>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </main>
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-semibold text-gray-900">Bookings</h1>
+    <p class="text-sm text-gray-500 mt-1">Manage rental reservations and contracts</p>
   </div>
+  <button onclick="showAddBookingModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors" data-testid="button-add-booking">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+    </svg>
+    New Booking
+  </button>
+</div>
 
-  <div id="addBookingModal" class="modal-overlay" style="display: none;">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>New Booking</h3>
-        <button class="btn btn-icon" onclick="hideAddBookingModal()">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
-      <form method="POST" action="/bookings/add">
-        <div class="modal-body">
-          <div class="form-group">
-            <label class="form-label">Branch</label>
-            <select name="branch_id" class="form-select" data-testid="input-branch">
-              <option value="">No branch</option>
-              <% branches.forEach(b => { %>
-                <option value="<%= b.id %>"><%= b.name %></option>
+<div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
+  <form method="GET" action="/bookings" class="flex flex-wrap items-end gap-4">
+    <div class="flex-1 min-w-[150px]">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Branch</label>
+      <select name="branch_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-branch">
+        <option value="">All Branches</option>
+        <% branches.forEach(b => { %>
+          <option value="<%= b.id %>" <%= filters.branch_id == b.id ? 'selected' : '' %>><%= b.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="flex-1 min-w-[150px]">
+      <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+      <select name="status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-status">
+        <option value="">All Statuses</option>
+        <% statuses.forEach(s => { %>
+          <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="flex gap-2">
+      <button type="submit" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-filter">Filter</button>
+      <a href="/bookings" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear">Clear</a>
+    </div>
+  </form>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead>
+        <tr class="bg-gray-50">
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">ID</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Vehicle</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Branch</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Dates</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Total</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% if (bookings.length === 0) { %>
+          <tr>
+            <td colspan="8" class="px-5 py-12 text-center text-gray-500">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+              <p class="font-medium">No bookings found</p>
+              <p class="text-sm mt-1">Create your first booking to get started</p>
+            </td>
+          </tr>
+        <% } else { %>
+          <% bookings.forEach(booking => { %>
+            <tr class="hover:bg-gray-50 transition-colors" data-testid="row-booking-<%= booking.id %>">
+              <td class="px-5 py-4 text-sm font-mono text-gray-600">#<%= booking.id %></td>
+              <td class="px-5 py-4 text-sm font-medium text-gray-900"><%= booking.customer_name %></td>
+              <td class="px-5 py-4">
+                <p class="text-sm text-gray-900"><%= booking.brand %> <%= booking.model %></p>
+                <p class="text-xs font-mono text-gray-500"><%= booking.plate_number %></p>
+              </td>
+              <td class="px-5 py-4 text-sm text-gray-600"><%= booking.branch_name || '-' %></td>
+              <td class="px-5 py-4">
+                <p class="text-sm text-gray-900"><%= new Date(booking.start_datetime).toLocaleDateString() %></p>
+                <p class="text-xs text-gray-500">to <%= new Date(booking.end_datetime).toLocaleDateString() %></p>
+              </td>
+              <td class="px-5 py-4 text-sm font-semibold text-gray-900">AED <%= booking.total_price.toFixed(0) %></td>
+              <td class="px-5 py-4">
+                <% const statusColor = booking.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 
+                   booking.status === 'ACTIVE' || booking.status === 'CONFIRMED' ? 'bg-blue-100 text-blue-700' :
+                   booking.status === 'CANCELLED' || booking.status === 'OVERDUE' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'; %>
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium <%= statusColor %>"><%= booking.status %></span>
+              </td>
+              <td class="px-5 py-4 text-right">
+                <a href="/booking/<%= booking.id %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-view-<%= booking.id %>">View</a>
+              </td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="addBookingModal" class="fixed inset-0 bg-black/50 z-50 items-center justify-center hidden">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-900">New Booking</h3>
+      <button onclick="hideAddBookingModal()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <form method="POST" action="/bookings/add">
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Branch</label>
+          <select name="branch_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-branch">
+            <option value="">No branch</option>
+            <% branches.forEach(b => { %>
+              <option value="<%= b.id %>"><%= b.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Customer <span class="text-red-500">*</span></label>
+            <select name="customer_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required data-testid="input-customer">
+              <option value="">Select customer</option>
+              <% customers.forEach(c => { %>
+                <option value="<%= c.id %>"><%= c.display_name || c.full_name || c.name %> (<%= c.phone %>)</option>
               <% }) %>
             </select>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label required">Customer</label>
-              <select name="customer_id" class="form-select" required data-testid="input-customer">
-                <option value="">Select customer</option>
-                <% customers.forEach(c => { %>
-                  <option value="<%= c.id %>"><%= c.display_name || c.full_name || c.name %> (<%= c.phone %>)</option>
-                <% }) %>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label required">Car</label>
-              <select name="car_id" class="form-select" required id="carSelect" onchange="updatePrice()" data-testid="input-car">
-                <option value="">Select car</option>
-                <% availableCars.forEach(car => { %>
-                  <option value="<%= car.id %>" data-price="<%= car.daily_base_price || car.daily_price %>">
-                    <%= car.brand %> <%= car.model %> - $<%= (car.daily_base_price || car.daily_price || 0).toFixed(2) %>/day
-                  </option>
-                <% }) %>
-              </select>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label required">Start Date</label>
-              <input type="datetime-local" name="start_datetime" id="startDate" class="form-input" required onchange="calculateTotal()" data-testid="input-start-date">
-            </div>
-            <div class="form-group">
-              <label class="form-label required">End Date</label>
-              <input type="datetime-local" name="end_datetime" id="endDate" class="form-input" required onchange="calculateTotal()" data-testid="input-end-date">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Pickup Location</label>
-              <input type="text" name="pickup_location" class="form-input" placeholder="e.g., Airport" data-testid="input-pickup">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Drop-off Location</label>
-              <input type="text" name="dropoff_location" class="form-input" placeholder="e.g., Downtown" data-testid="input-dropoff">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label required">Total Price ($)</label>
-              <input type="number" name="total_price" id="totalPrice" class="form-input" step="0.01" min="0" required data-testid="input-total">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Deposit ($)</label>
-              <input type="number" name="deposit_amount" class="form-input" step="0.01" min="0" value="0" data-testid="input-deposit">
-            </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Car <span class="text-red-500">*</span></label>
+            <select name="car_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required id="carSelect" onchange="updatePrice()" data-testid="input-car">
+              <option value="">Select car</option>
+              <% availableCars.forEach(car => { %>
+                <option value="<%= car.id %>" data-price="<%= car.daily_base_price || car.daily_price %>">
+                  <%= car.brand %> <%= car.model %> - AED <%= (car.daily_base_price || car.daily_price || 0).toFixed(0) %>/day
+                </option>
+              <% }) %>
+            </select>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" onclick="hideAddBookingModal()">Cancel</button>
-          <button type="submit" class="btn btn-primary" data-testid="button-create-booking">Create Booking</button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Start Date <span class="text-red-500">*</span></label>
+            <input type="datetime-local" name="start_datetime" id="startDate" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required onchange="calculateTotal()" data-testid="input-start-date">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">End Date <span class="text-red-500">*</span></label>
+            <input type="datetime-local" name="end_datetime" id="endDate" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required onchange="calculateTotal()" data-testid="input-end-date">
+          </div>
         </div>
-      </form>
-    </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Pickup Location</label>
+            <input type="text" name="pickup_location" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., Airport" data-testid="input-pickup">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Drop-off Location</label>
+            <input type="text" name="dropoff_location" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., Downtown" data-testid="input-dropoff">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Total Price (AED) <span class="text-red-500">*</span></label>
+            <input type="number" name="total_price" id="totalPrice" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" step="0.01" min="0" required data-testid="input-total">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Deposit (AED)</label>
+            <input type="number" name="deposit_amount" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" step="0.01" min="0" value="0" data-testid="input-deposit">
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
+        <button type="button" onclick="hideAddBookingModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-create-booking">Create Booking</button>
+      </div>
+    </form>
   </div>
+</div>
 
-  <script>
-    function showAddBookingModal() {
-      document.getElementById('addBookingModal').style.display = 'flex';
+<script>
+  function showAddBookingModal() {
+    document.getElementById('addBookingModal').classList.remove('hidden');
+    document.getElementById('addBookingModal').classList.add('flex');
+  }
+  function hideAddBookingModal() {
+    document.getElementById('addBookingModal').classList.add('hidden');
+    document.getElementById('addBookingModal').classList.remove('flex');
+  }
+  function updatePrice() { calculateTotal(); }
+  function calculateTotal() {
+    const carSelect = document.getElementById('carSelect');
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    const totalPriceInput = document.getElementById('totalPrice');
+    if (carSelect.selectedIndex > 0 && startDate && endDate) {
+      const option = carSelect.options[carSelect.selectedIndex];
+      const dailyPrice = parseFloat(option.dataset.price);
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+      if (days > 0) { totalPriceInput.value = (days * dailyPrice).toFixed(2); }
     }
-    function hideAddBookingModal() {
-      document.getElementById('addBookingModal').style.display = 'none';
-    }
-    function updatePrice() {
-      calculateTotal();
-    }
-    function calculateTotal() {
-      const carSelect = document.getElementById('carSelect');
-      const startDate = document.getElementById('startDate').value;
-      const endDate = document.getElementById('endDate').value;
-      const totalPriceInput = document.getElementById('totalPrice');
-      
-      if (carSelect.selectedIndex > 0 && startDate && endDate) {
-        const option = carSelect.options[carSelect.selectedIndex];
-        const dailyPrice = parseFloat(option.dataset.price);
-        const start = new Date(startDate);
-        const end = new Date(endDate);
-        const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
-        
-        if (days > 0) {
-          totalPriceInput.value = (days * dailyPrice).toFixed(2);
-        }
-      }
-    }
-  </script>
-</body>
-</html>
+  }
+</script>
+
+<%- include('partials/footer') %>

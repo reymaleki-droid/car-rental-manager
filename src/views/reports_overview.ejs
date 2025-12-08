@@ -1,195 +1,217 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reports - RentOS Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-  <div class="layout">
-    <%- include('partials/sidebar', { active: 'reports' }) %>
-    
-    <main class="main-content">
-      <div class="page-header">
-        <h2>Reports & Analytics</h2>
-      </div>
+<%- include('partials/header', { title: 'Reports', active: 'reports' }) %>
 
-      <div class="stats-grid">
-        <div class="stat-card" data-testid="stat-revenue-30d">
-          <div class="label">Revenue (Last 30 Days)</div>
-          <div class="value">$<%= totalRevenue30Days.toFixed(2) %></div>
-        </div>
-        <div class="stat-card" data-testid="stat-total-cars">
-          <div class="label">Fleet Size</div>
-          <div class="value"><%= fleetStats.total_cars %></div>
-          <div class="subtext"><%= fleetStats.available_count %> available</div>
-        </div>
-        <div class="stat-card" data-testid="stat-pending-fines">
-          <div class="label">Pending Fines</div>
-          <div class="value"><%= finesStats.pending_count || 0 %></div>
-          <div class="subtext">$<%= finesStats.total_amount.toFixed(2) %> total</div>
-        </div>
-        <div class="stat-card" data-testid="stat-maintenance">
-          <div class="label">In Workshop</div>
-          <div class="value"><%= maintenanceStats.in_workshop_count || 0 %></div>
-          <div class="subtext">$<%= maintenanceStats.total_cost.toFixed(2) %> spent</div>
-        </div>
-      </div>
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900">Reports & Analytics</h1>
+  <p class="text-sm text-gray-500 mt-1">Business insights and performance metrics</p>
+</div>
 
-      <div class="detail-grid">
-        <div class="detail-section">
-          <div class="detail-section-header">Revenue by Branch</div>
-          <div class="detail-section-body">
-            <% if (revenueByBranch.length === 0) { %>
-              <p class="empty-state">No data available</p>
-            <% } else { %>
-              <% revenueByBranch.forEach(branch => { %>
-                <div class="detail-row">
-                  <span class="detail-label"><%= branch.branch_name %></span>
-                  <span class="detail-value">$<%= branch.revenue.toFixed(2) %> (<%= branch.booking_count %> bookings)</span>
-                </div>
-              <% }) %>
-            <% } %>
-          </div>
-        </div>
-
-        <div class="detail-section">
-          <div class="detail-section-header">Fleet Status</div>
-          <div class="detail-section-body">
-            <div class="detail-row">
-              <span class="detail-label">Available</span>
-              <span class="detail-value"><span class="badge badge-success"><%= fleetStats.available_count || 0 %></span></span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Booked</span>
-              <span class="detail-value"><span class="badge badge-info"><%= fleetStats.booked_count || 0 %></span></span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">In Workshop</span>
-              <span class="detail-value"><span class="badge badge-warning"><%= fleetStats.workshop_count || 0 %></span></span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Accident</span>
-              <span class="detail-value"><span class="badge badge-danger"><%= fleetStats.accident_count || 0 %></span></span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Idle</span>
-              <span class="detail-value"><span class="badge badge-gray"><%= fleetStats.idle_count || 0 %></span></span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="detail-grid" style="margin-top: 1.5rem">
-        <div class="detail-section">
-          <div class="detail-section-header">Top 5 Cars by Revenue</div>
-          <div class="detail-section-body">
-            <% if (topCarsByRevenue.length === 0) { %>
-              <p class="empty-state">No data available</p>
-            <% } else { %>
-              <% topCarsByRevenue.forEach((car, index) => { %>
-                <div class="detail-row">
-                  <span class="detail-label">
-                    <strong><%= index + 1 %>.</strong> <%= car.car_name %>
-                    <br><span class="mono" style="font-size: 0.75rem; color: var(--gray-500)"><%= car.plate_number %></span>
-                  </span>
-                  <span class="detail-value">$<%= car.revenue.toFixed(2) %></span>
-                </div>
-              <% }) %>
-            <% } %>
-          </div>
-        </div>
-
-        <div class="detail-section">
-          <div class="detail-section-header">Top 5 Cars by Utilization</div>
-          <div class="detail-section-body">
-            <% if (topCarsByUtilization.length === 0) { %>
-              <p class="empty-state">No data available</p>
-            <% } else { %>
-              <% topCarsByUtilization.forEach((car, index) => { %>
-                <div class="detail-row">
-                  <span class="detail-label">
-                    <strong><%= index + 1 %>.</strong> <%= car.car_name %>
-                    <br><span class="mono" style="font-size: 0.75rem; color: var(--gray-500)"><%= car.plate_number %></span>
-                  </span>
-                  <span class="detail-value">
-                    <%= car.utilization_percent || 0 %>%
-                    <br><span style="font-size: 0.75rem; color: var(--gray-500)"><%= car.booked_days %> days</span>
-                  </span>
-                </div>
-              <% }) %>
-            <% } %>
-          </div>
-        </div>
-      </div>
-
-      <div class="detail-grid" style="margin-top: 1.5rem">
-        <div class="detail-section">
-          <div class="detail-section-header">Monthly Revenue (Last 6 Months)</div>
-          <div class="detail-section-body">
-            <% if (monthlyRevenue.length === 0) { %>
-              <p class="empty-state">No data available</p>
-            <% } else { %>
-              <% monthlyRevenue.forEach(month => { %>
-                <div class="detail-row">
-                  <span class="detail-label"><%= month.month %></span>
-                  <span class="detail-value">$<%= month.revenue.toFixed(2) %> (<%= month.booking_count %> bookings)</span>
-                </div>
-              <% }) %>
-            <% } %>
-          </div>
-        </div>
-
-        <div class="detail-section">
-          <div class="detail-section-header">Bookings by Status</div>
-          <div class="detail-section-body">
-            <% if (bookingsByStatus.length === 0) { %>
-              <p class="empty-state">No bookings yet</p>
-            <% } else { %>
-              <% bookingsByStatus.forEach(status => { %>
-                <div class="detail-row">
-                  <span class="detail-label">
-                    <span class="badge <%= 
-                      status.status === 'COMPLETED' ? 'badge-success' : 
-                      status.status === 'ACTIVE' ? 'badge-info' : 
-                      status.status === 'CANCELLED' ? 'badge-danger' : 
-                      status.status === 'OVERDUE' ? 'badge-danger' : 'badge-gray' 
-                    %>"><%= status.status %></span>
-                  </span>
-                  <span class="detail-value"><%= status.count %></span>
-                </div>
-              <% }) %>
-            <% } %>
-          </div>
-        </div>
-      </div>
-
-      <div class="detail-section" style="margin-top: 1.5rem">
-        <div class="detail-section-header">Fines Summary</div>
-        <div class="detail-section-body">
-          <div class="detail-row">
-            <span class="detail-label">Total Fines</span>
-            <span class="detail-value"><%= finesStats.total_fines %></span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Total Amount</span>
-            <span class="detail-value">$<%= finesStats.total_amount.toFixed(2) %></span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Pending</span>
-            <span class="detail-value"><span class="badge badge-warning"><%= finesStats.pending_count || 0 %></span></span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Paid</span>
-            <span class="detail-value"><span class="badge badge-success"><%= finesStats.paid_count || 0 %></span></span>
-          </div>
-        </div>
-      </div>
-    </main>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl p-5 text-white" data-testid="stat-revenue-30d">
+    <div class="flex items-center justify-between mb-3">
+      <p class="text-sm font-medium text-blue-100">Revenue (Last 30 Days)</p>
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </div>
+    <p class="text-3xl font-bold">AED <%= totalRevenue30Days.toFixed(0) %></p>
   </div>
-</body>
-</html>
+  
+  <div class="bg-white rounded-xl border border-gray-200 p-5" data-testid="stat-total-cars">
+    <p class="text-sm font-medium text-gray-500">Fleet Size</p>
+    <p class="text-3xl font-bold text-gray-900 mt-1"><%= fleetStats.total_cars %></p>
+    <p class="text-sm text-gray-500 mt-1"><%= fleetStats.available_count %> available</p>
+  </div>
+  
+  <div class="bg-gradient-to-br from-orange-500 to-red-500 rounded-xl p-5 text-white" data-testid="stat-pending-fines">
+    <div class="flex items-center justify-between mb-3">
+      <p class="text-sm font-medium text-orange-100">Pending Fines</p>
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-orange-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+      </svg>
+    </div>
+    <p class="text-3xl font-bold"><%= finesStats.pending_count || 0 %></p>
+    <p class="text-sm text-orange-100 mt-1">AED <%= finesStats.total_amount.toFixed(0) %> total</p>
+  </div>
+  
+  <div class="bg-white rounded-xl border border-gray-200 p-5" data-testid="stat-maintenance">
+    <p class="text-sm font-medium text-gray-500">In Workshop</p>
+    <p class="text-3xl font-bold text-gray-900 mt-1"><%= maintenanceStats.in_workshop_count || 0 %></p>
+    <p class="text-sm text-gray-500 mt-1">AED <%= maintenanceStats.total_cost.toFixed(0) %> spent</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h2 class="text-lg font-semibold text-gray-900">Revenue by Branch</h2>
+    </div>
+    <div class="p-5">
+      <% if (revenueByBranch.length === 0) { %>
+        <p class="text-center text-gray-500 py-4">No data available</p>
+      <% } else { %>
+        <div class="space-y-3">
+          <% revenueByBranch.forEach(branch => { %>
+            <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+              <span class="text-sm font-medium text-gray-900"><%= branch.branch_name %></span>
+              <span class="text-sm text-gray-600">AED <%= branch.revenue.toFixed(0) %> (<%= branch.booking_count %> bookings)</span>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h2 class="text-lg font-semibold text-gray-900">Fleet Status</h2>
+    </div>
+    <div class="p-5">
+      <div class="space-y-3">
+        <div class="flex items-center justify-between py-2 border-b border-gray-100">
+          <span class="text-sm font-medium text-gray-900">Available</span>
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"><%= fleetStats.available_count || 0 %></span>
+        </div>
+        <div class="flex items-center justify-between py-2 border-b border-gray-100">
+          <span class="text-sm font-medium text-gray-900">Booked</span>
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700"><%= fleetStats.booked_count || 0 %></span>
+        </div>
+        <div class="flex items-center justify-between py-2 border-b border-gray-100">
+          <span class="text-sm font-medium text-gray-900">In Workshop</span>
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><%= fleetStats.workshop_count || 0 %></span>
+        </div>
+        <div class="flex items-center justify-between py-2 border-b border-gray-100">
+          <span class="text-sm font-medium text-gray-900">Accident</span>
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700"><%= fleetStats.accident_count || 0 %></span>
+        </div>
+        <div class="flex items-center justify-between py-2">
+          <span class="text-sm font-medium text-gray-900">Idle</span>
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700"><%= fleetStats.idle_count || 0 %></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h2 class="text-lg font-semibold text-gray-900">Top 5 Cars by Revenue</h2>
+    </div>
+    <div class="p-5">
+      <% if (topCarsByRevenue.length === 0) { %>
+        <p class="text-center text-gray-500 py-4">No data available</p>
+      <% } else { %>
+        <div class="space-y-3">
+          <% topCarsByRevenue.forEach((car, index) => { %>
+            <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+              <div>
+                <span class="text-sm font-semibold text-gray-900"><%= index + 1 %>. <%= car.car_name %></span>
+                <p class="text-xs font-mono text-gray-500"><%= car.plate_number %></p>
+              </div>
+              <span class="text-sm font-medium text-blue-600">AED <%= car.revenue.toFixed(0) %></span>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h2 class="text-lg font-semibold text-gray-900">Top 5 Cars by Utilization</h2>
+    </div>
+    <div class="p-5">
+      <% if (topCarsByUtilization.length === 0) { %>
+        <p class="text-center text-gray-500 py-4">No data available</p>
+      <% } else { %>
+        <div class="space-y-3">
+          <% topCarsByUtilization.forEach((car, index) => { %>
+            <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+              <div>
+                <span class="text-sm font-semibold text-gray-900"><%= index + 1 %>. <%= car.car_name %></span>
+                <p class="text-xs font-mono text-gray-500"><%= car.plate_number %></p>
+              </div>
+              <div class="text-right">
+                <span class="text-sm font-medium text-blue-600"><%= car.utilization_percent || 0 %>%</span>
+                <p class="text-xs text-gray-500"><%= car.booked_days %> days</p>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h2 class="text-lg font-semibold text-gray-900">Monthly Revenue (Last 6 Months)</h2>
+    </div>
+    <div class="p-5">
+      <% if (monthlyRevenue.length === 0) { %>
+        <p class="text-center text-gray-500 py-4">No data available</p>
+      <% } else { %>
+        <div class="space-y-3">
+          <% monthlyRevenue.forEach(month => { %>
+            <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+              <span class="text-sm font-medium text-gray-900"><%= month.month %></span>
+              <span class="text-sm text-gray-600">AED <%= month.revenue.toFixed(0) %> (<%= month.booking_count %> bookings)</span>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h2 class="text-lg font-semibold text-gray-900">Bookings by Status</h2>
+    </div>
+    <div class="p-5">
+      <% if (bookingsByStatus.length === 0) { %>
+        <p class="text-center text-gray-500 py-4">No bookings yet</p>
+      <% } else { %>
+        <div class="space-y-3">
+          <% bookingsByStatus.forEach(status => { %>
+            <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+              <% const statusColor = status.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 
+                 status.status === 'ACTIVE' ? 'bg-blue-100 text-blue-700' : 
+                 status.status === 'CANCELLED' || status.status === 'OVERDUE' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'; %>
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium <%= statusColor %>"><%= status.status %></span>
+              <span class="text-sm font-medium text-gray-900"><%= status.count %></span>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-200">
+    <h2 class="text-lg font-semibold text-gray-900">Fines Summary</h2>
+  </div>
+  <div class="p-5">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="text-center p-4 bg-gray-50 rounded-lg">
+        <p class="text-sm text-gray-500">Total Fines</p>
+        <p class="text-2xl font-bold text-gray-900 mt-1"><%= finesStats.total_fines %></p>
+      </div>
+      <div class="text-center p-4 bg-gray-50 rounded-lg">
+        <p class="text-sm text-gray-500">Total Amount</p>
+        <p class="text-2xl font-bold text-gray-900 mt-1">AED <%= finesStats.total_amount.toFixed(0) %></p>
+      </div>
+      <div class="text-center p-4 bg-amber-50 rounded-lg">
+        <p class="text-sm text-amber-600">Pending</p>
+        <p class="text-2xl font-bold text-amber-700 mt-1"><%= finesStats.pending_count || 0 %></p>
+      </div>
+      <div class="text-center p-4 bg-green-50 rounded-lg">
+        <p class="text-sm text-green-600">Paid</p>
+        <p class="text-2xl font-bold text-green-700 mt-1"><%= finesStats.paid_count || 0 %></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>
