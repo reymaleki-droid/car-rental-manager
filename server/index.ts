@@ -50,40 +50,227 @@ function runMigrations() {
     }
   };
 
+  // Customer migrations
   renameColumnIfExists('customers', 'name', 'full_name');
   addColumnIfMissing('customers', 'full_name', 'TEXT', "'Unknown'");
   addColumnIfMissing('customers', 'license_country', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'license_expiry', 'DATE', 'NULL');
+  addColumnIfMissing('customers', 'passport_number', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'passport_expiry', 'DATE', 'NULL');
+  addColumnIfMissing('customers', 'nationality', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'date_of_birth', 'DATE', 'NULL');
+  addColumnIfMissing('customers', 'address', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'company_name', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'is_corporate', 'INTEGER', '0');
   addColumnIfMissing('customers', 'document_url', 'TEXT', 'NULL');
   addColumnIfMissing('customers', 'risk_score', 'INTEGER', '0');
+  addColumnIfMissing('customers', 'total_bookings', 'INTEGER', '0');
+  addColumnIfMissing('customers', 'total_revenue', 'REAL', '0');
+  addColumnIfMissing('customers', 'notes', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'is_blacklisted', 'INTEGER', '0');
 
+  // Booking migrations
+  addColumnIfMissing('bookings', 'booking_number', 'TEXT', 'NULL');
   addColumnIfMissing('bookings', 'branch_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'pickup_branch_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'dropoff_branch_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'actual_pickup_datetime', 'DATETIME', 'NULL');
+  addColumnIfMissing('bookings', 'actual_return_datetime', 'DATETIME', 'NULL');
+  addColumnIfMissing('bookings', 'pickup_odometer', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'return_odometer', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'pickup_fuel_level', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'return_fuel_level', 'INTEGER', 'NULL');
   addColumnIfMissing('bookings', 'contract_html', 'TEXT', 'NULL');
   addColumnIfMissing('bookings', 'base_daily_price', 'REAL', '0');
+  addColumnIfMissing('bookings', 'total_days', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'subtotal', 'REAL', '0');
+  addColumnIfMissing('bookings', 'discount_amount', 'REAL', '0');
+  addColumnIfMissing('bookings', 'addon_total', 'REAL', '0');
+  addColumnIfMissing('bookings', 'tax_amount', 'REAL', '0');
   addColumnIfMissing('bookings', 'deposit_amount', 'REAL', '0');
+  addColumnIfMissing('bookings', 'deposit_status', 'TEXT', "'pending'");
+  addColumnIfMissing('bookings', 'payment_status', 'TEXT', "'pending'");
+  addColumnIfMissing('bookings', 'amount_paid', 'REAL', '0');
+  addColumnIfMissing('bookings', 'balance_due', 'REAL', '0');
+  addColumnIfMissing('bookings', 'voucher_code', 'TEXT', 'NULL');
+  addColumnIfMissing('bookings', 'voucher_discount', 'REAL', '0');
+  addColumnIfMissing('bookings', 'sales_channel', 'TEXT', "'walk-in'");
+  addColumnIfMissing('bookings', 'rate_type', 'TEXT', "'daily'");
+  addColumnIfMissing('bookings', 'is_non_revenue', 'INTEGER', '0');
+  addColumnIfMissing('bookings', 'non_revenue_reason', 'TEXT', 'NULL');
+  addColumnIfMissing('bookings', 'contract_signed', 'INTEGER', '0');
+  addColumnIfMissing('bookings', 'customer_signature', 'TEXT', 'NULL');
+  addColumnIfMissing('bookings', 'notes', 'TEXT', 'NULL');
+  addColumnIfMissing('bookings', 'internal_notes', 'TEXT', 'NULL');
+  addColumnIfMissing('bookings', 'created_by', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'updated_by', 'INTEGER', 'NULL');
+  addColumnIfMissing('bookings', 'updated_at', 'DATETIME', 'NULL');
 
+  // Car migrations
   addColumnIfMissing('cars', 'branch_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('cars', 'vin_number', 'TEXT', 'NULL');
+  addColumnIfMissing('cars', 'color', 'TEXT', 'NULL');
+  addColumnIfMissing('cars', 'seats', 'INTEGER', '5');
+  addColumnIfMissing('cars', 'transmission', 'TEXT', "'automatic'");
+  addColumnIfMissing('cars', 'fuel_type', 'TEXT', "'petrol'");
+  addColumnIfMissing('cars', 'engine_size', 'TEXT', 'NULL');
+  addColumnIfMissing('cars', 'weekly_rate', 'REAL', 'NULL');
+  addColumnIfMissing('cars', 'monthly_rate', 'REAL', 'NULL');
+  addColumnIfMissing('cars', 'deposit_amount', 'REAL', '0');
+  addColumnIfMissing('cars', 'purchase_date', 'DATE', 'NULL');
+  addColumnIfMissing('cars', 'purchase_price', 'REAL', 'NULL');
+  addColumnIfMissing('cars', 'current_odometer', 'INTEGER', '0');
+  addColumnIfMissing('cars', 'last_odometer_update', 'DATETIME', 'NULL');
+  addColumnIfMissing('cars', 'insurance_company', 'TEXT', 'NULL');
+  addColumnIfMissing('cars', 'insurance_policy', 'TEXT', 'NULL');
+  addColumnIfMissing('cars', 'insurance_expiry', 'DATE', 'NULL');
+  addColumnIfMissing('cars', 'registration_expiry', 'DATE', 'NULL');
+  addColumnIfMissing('cars', 'next_service_date', 'DATE', 'NULL');
+  addColumnIfMissing('cars', 'next_service_odometer', 'INTEGER', 'NULL');
+  addColumnIfMissing('cars', 'depreciation_rate', 'REAL', '0');
+  addColumnIfMissing('cars', 'current_value', 'REAL', 'NULL');
+  addColumnIfMissing('cars', 'notes', 'TEXT', 'NULL');
+  addColumnIfMissing('cars', 'is_active', 'INTEGER', '1');
+
+  // Admin migrations
+  addColumnIfMissing('admins', 'full_name', 'TEXT', 'NULL');
+  addColumnIfMissing('admins', 'role_id', 'INTEGER', '1');
+  addColumnIfMissing('admins', 'branch_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('admins', 'avatar_url', 'TEXT', 'NULL');
+  addColumnIfMissing('admins', 'is_active', 'INTEGER', '1');
+  addColumnIfMissing('admins', 'last_login', 'DATETIME', 'NULL');
+
+  // Branch migrations
+  addColumnIfMissing('branches', 'phone', 'TEXT', 'NULL');
+  addColumnIfMissing('branches', 'email', 'TEXT', 'NULL');
+  addColumnIfMissing('branches', 'manager_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('branches', 'timezone', 'TEXT', "'Asia/Dubai'");
+  addColumnIfMissing('branches', 'currency', 'TEXT', "'AED'");
+  addColumnIfMissing('branches', 'is_active', 'INTEGER', '1');
+
+  // Maintenance migrations
+  addColumnIfMissing('maintenance', 'priority', 'TEXT', "'normal'");
+  addColumnIfMissing('maintenance', 'started_date', 'TEXT', 'NULL');
+  addColumnIfMissing('maintenance', 'odometer_at_service', 'INTEGER', 'NULL');
+  addColumnIfMissing('maintenance', 'labor_cost', 'REAL', '0');
+  addColumnIfMissing('maintenance', 'parts_cost', 'REAL', '0');
+  addColumnIfMissing('maintenance', 'external_cost', 'REAL', '0');
+  addColumnIfMissing('maintenance', 'total_cost', 'REAL', '0');
+  addColumnIfMissing('maintenance', 'vendor_name', 'TEXT', 'NULL');
+  addColumnIfMissing('maintenance', 'invoice_number', 'TEXT', 'NULL');
+  addColumnIfMissing('maintenance', 'invoice_url', 'TEXT', 'NULL');
+  addColumnIfMissing('maintenance', 'downtime_hours', 'REAL', '0');
+  addColumnIfMissing('maintenance', 'created_by', 'INTEGER', 'NULL');
+  addColumnIfMissing('maintenance', 'completed_by', 'INTEGER', 'NULL');
+
+  // Fines migrations
+  addColumnIfMissing('fines', 'fine_reference', 'TEXT', 'NULL');
+  addColumnIfMissing('fines', 'violation_location', 'TEXT', 'NULL');
+  addColumnIfMissing('fines', 'surcharge_amount', 'REAL', '0');
+  addColumnIfMissing('fines', 'surcharge_applied_at', 'DATETIME', 'NULL');
+  addColumnIfMissing('fines', 'total_amount', 'REAL', 'NULL');
+  addColumnIfMissing('fines', 'payment_date', 'DATE', 'NULL');
+  addColumnIfMissing('fines', 'payment_reference', 'TEXT', 'NULL');
+  addColumnIfMissing('fines', 'notes', 'TEXT', 'NULL');
+  addColumnIfMissing('fines', 'notified_customer', 'INTEGER', '0');
+  addColumnIfMissing('fines', 'created_by', 'INTEGER', 'NULL');
+
+  // Damages migrations
+  addColumnIfMissing('damages', 'car_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('damages', 'inspection_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('damages', 'location', 'TEXT', 'NULL');
+  addColumnIfMissing('damages', 'severity', 'TEXT', "'minor'");
+  addColumnIfMissing('damages', 'repair_cost_estimate', 'REAL', '0');
+  addColumnIfMissing('damages', 'actual_repair_cost', 'REAL', 'NULL');
+  addColumnIfMissing('damages', 'annotation_data', 'TEXT', 'NULL');
+  addColumnIfMissing('damages', 'customer_acknowledged', 'INTEGER', '0');
+  addColumnIfMissing('damages', 'customer_signature', 'TEXT', 'NULL');
+  addColumnIfMissing('damages', 'linked_maintenance_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('damages', 'resolved_at', 'DATETIME', 'NULL');
+  addColumnIfMissing('damages', 'resolved_by', 'INTEGER', 'NULL');
+
+  // Rate tables migrations
+  addColumnIfMissing('rate_tables', 'name', 'TEXT', 'NULL');
+  addColumnIfMissing('rate_tables', 'car_id', 'INTEGER', 'NULL');
+  addColumnIfMissing('rate_tables', 'rate_type', 'TEXT', "'daily'");
+  addColumnIfMissing('rate_tables', 'max_days', 'INTEGER', 'NULL');
+  addColumnIfMissing('rate_tables', 'weekly_rate', 'REAL', 'NULL');
+  addColumnIfMissing('rate_tables', 'monthly_rate', 'REAL', 'NULL');
+  addColumnIfMissing('rate_tables', 'weekend_multiplier', 'REAL', '1.0');
+  addColumnIfMissing('rate_tables', 'priority', 'INTEGER', '0');
+  addColumnIfMissing('rate_tables', 'valid_from', 'DATE', 'NULL');
+  addColumnIfMissing('rate_tables', 'valid_until', 'DATE', 'NULL');
 
   console.log("Migrations completed");
 }
 
 function initializeDatabase() {
   db.exec(`
+    -- ==================== CORE TABLES ====================
+    
     CREATE TABLE IF NOT EXISTS admins (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT UNIQUE NOT NULL,
       password TEXT NOT NULL,
+      full_name TEXT,
+      role_id INTEGER DEFAULT 1,
+      branch_id INTEGER,
+      avatar_url TEXT,
+      is_active INTEGER DEFAULT 1,
+      last_login DATETIME,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS roles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT UNIQUE NOT NULL,
+      description TEXT,
+      permissions TEXT,
+      is_system INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      action TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id INTEGER,
+      old_values TEXT,
+      new_values TEXT,
+      ip_address TEXT,
+      user_agent TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS settings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      key TEXT UNIQUE NOT NULL,
+      value TEXT,
+      category TEXT DEFAULT 'general',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- ==================== BRANCHES ====================
+    
     CREATE TABLE IF NOT EXISTS branches (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       code TEXT UNIQUE NOT NULL,
       city TEXT NOT NULL,
       address TEXT,
+      phone TEXT,
+      email TEXT,
+      manager_id INTEGER,
+      timezone TEXT DEFAULT 'Asia/Dubai',
+      currency TEXT DEFAULT 'AED',
+      is_active INTEGER DEFAULT 1,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- ==================== CUSTOMERS & CRM ====================
+    
     CREATE TABLE IF NOT EXISTS customers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       full_name TEXT NOT NULL,
@@ -91,11 +278,73 @@ function initializeDatabase() {
       email TEXT,
       license_number TEXT NOT NULL,
       license_country TEXT,
+      license_expiry DATE,
+      passport_number TEXT,
+      passport_expiry DATE,
+      nationality TEXT,
+      date_of_birth DATE,
+      address TEXT,
+      company_name TEXT,
+      is_corporate INTEGER DEFAULT 0,
       document_url TEXT,
       risk_score INTEGER DEFAULT 0,
+      total_bookings INTEGER DEFAULT 0,
+      total_revenue REAL DEFAULT 0,
+      notes TEXT,
+      is_blacklisted INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS customer_tags (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL,
+      tag TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS customer_documents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL,
+      document_type TEXT NOT NULL,
+      document_number TEXT,
+      document_url TEXT,
+      expiry_date DATE,
+      is_verified INTEGER DEFAULT 0,
+      verified_by INTEGER,
+      verified_at DATETIME,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS customer_timeline (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL,
+      event_type TEXT NOT NULL,
+      event_title TEXT NOT NULL,
+      event_description TEXT,
+      related_entity_type TEXT,
+      related_entity_id INTEGER,
+      created_by INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS customer_communications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL,
+      channel TEXT NOT NULL,
+      direction TEXT NOT NULL,
+      subject TEXT,
+      content TEXT,
+      status TEXT DEFAULT 'sent',
+      sent_by INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+    );
+
+    -- ==================== FLEET MANAGEMENT ====================
+    
     CREATE TABLE IF NOT EXISTS cars (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       branch_id INTEGER REFERENCES branches(id),
@@ -103,57 +352,354 @@ function initializeDatabase() {
       model TEXT NOT NULL,
       year INTEGER NOT NULL,
       plate_number TEXT UNIQUE NOT NULL,
+      vin_number TEXT,
       category TEXT NOT NULL,
+      color TEXT,
+      seats INTEGER DEFAULT 5,
+      transmission TEXT DEFAULT 'automatic',
+      fuel_type TEXT DEFAULT 'petrol',
+      engine_size TEXT,
       daily_base_price REAL NOT NULL,
+      weekly_rate REAL,
+      monthly_rate REAL,
+      deposit_amount REAL DEFAULT 0,
+      purchase_date DATE,
+      purchase_price REAL,
+      current_odometer INTEGER DEFAULT 0,
+      last_odometer_update DATETIME,
+      insurance_company TEXT,
+      insurance_policy TEXT,
+      insurance_expiry DATE,
+      registration_expiry DATE,
+      next_service_date DATE,
+      next_service_odometer INTEGER,
+      depreciation_rate REAL DEFAULT 0,
+      current_value REAL,
       status TEXT DEFAULT 'AVAILABLE',
+      notes TEXT,
+      is_active INTEGER DEFAULT 1,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    CREATE TABLE IF NOT EXISTS bookings (
+    CREATE TABLE IF NOT EXISTS vehicle_documents (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      branch_id INTEGER REFERENCES branches(id),
-      customer_id INTEGER NOT NULL,
       car_id INTEGER NOT NULL,
-      start_datetime DATETIME NOT NULL,
-      end_datetime DATETIME NOT NULL,
-      pickup_location TEXT,
-      dropoff_location TEXT,
-      base_daily_price REAL DEFAULT 0,
-      total_price REAL NOT NULL,
-      deposit_amount REAL DEFAULT 0,
-      status TEXT DEFAULT 'CONFIRMED',
-      contract_html TEXT,
+      document_type TEXT NOT NULL,
+      document_number TEXT,
+      document_url TEXT,
+      issue_date DATE,
+      expiry_date DATE,
+      reminder_sent INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (customer_id) REFERENCES customers(id),
-      FOREIGN KEY (car_id) REFERENCES cars(id)
+      FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE CASCADE
     );
 
-    CREATE TABLE IF NOT EXISTS damages (
+    CREATE TABLE IF NOT EXISTS odometer_history (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      booking_id INTEGER NOT NULL,
-      type TEXT NOT NULL,
-      description TEXT,
-      amount REAL DEFAULT 0,
-      photo_url TEXT,
-      status TEXT DEFAULT 'reported',
+      car_id INTEGER NOT NULL,
+      reading INTEGER NOT NULL,
+      source TEXT DEFAULT 'manual',
+      recorded_by INTEGER,
+      notes TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (booking_id) REFERENCES bookings(id)
+      FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS vehicle_photos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      car_id INTEGER NOT NULL,
+      photo_url TEXT NOT NULL,
+      photo_type TEXT DEFAULT 'general',
+      caption TEXT,
+      is_primary INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE CASCADE
+    );
+
+    -- ==================== MAINTENANCE & WORKSHOP ====================
+    
     CREATE TABLE IF NOT EXISTS maintenance (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       car_id INTEGER NOT NULL,
       type TEXT NOT NULL,
+      priority TEXT DEFAULT 'normal',
       status TEXT DEFAULT 'PLANNED',
       scheduled_date TEXT,
+      started_date TEXT,
       completed_date TEXT,
-      odometer INTEGER,
-      cost REAL DEFAULT 0,
+      odometer_at_service INTEGER,
+      labor_cost REAL DEFAULT 0,
+      parts_cost REAL DEFAULT 0,
+      external_cost REAL DEFAULT 0,
+      total_cost REAL DEFAULT 0,
+      vendor_name TEXT,
+      invoice_number TEXT,
+      invoice_url TEXT,
       notes TEXT,
+      downtime_hours REAL DEFAULT 0,
+      created_by INTEGER,
+      completed_by INTEGER,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (car_id) REFERENCES cars(id)
     );
 
+    CREATE TABLE IF NOT EXISTS maintenance_tasks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      maintenance_id INTEGER NOT NULL,
+      task_name TEXT NOT NULL,
+      description TEXT,
+      status TEXT DEFAULT 'pending',
+      estimated_hours REAL,
+      actual_hours REAL,
+      technician_id INTEGER,
+      completed_at DATETIME,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (maintenance_id) REFERENCES maintenance(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS maintenance_parts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      maintenance_id INTEGER NOT NULL,
+      part_name TEXT NOT NULL,
+      part_number TEXT,
+      quantity INTEGER DEFAULT 1,
+      unit_cost REAL DEFAULT 0,
+      total_cost REAL DEFAULT 0,
+      vendor TEXT,
+      warranty_until DATE,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (maintenance_id) REFERENCES maintenance(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS preventive_schedules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      car_id INTEGER,
+      car_category TEXT,
+      service_type TEXT NOT NULL,
+      interval_days INTEGER,
+      interval_km INTEGER,
+      estimated_cost REAL,
+      is_active INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE SET NULL
+    );
+
+    -- ==================== INSPECTIONS & DAMAGE ====================
+    
+    CREATE TABLE IF NOT EXISTS inspections (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      booking_id INTEGER,
+      car_id INTEGER NOT NULL,
+      inspection_type TEXT NOT NULL,
+      inspector_id INTEGER,
+      odometer_reading INTEGER,
+      fuel_level INTEGER,
+      cleanliness_score INTEGER,
+      overall_condition TEXT,
+      customer_signature TEXT,
+      inspector_signature TEXT,
+      notes TEXT,
+      photos TEXT,
+      status TEXT DEFAULT 'pending',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (booking_id) REFERENCES bookings(id),
+      FOREIGN KEY (car_id) REFERENCES cars(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS inspection_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      inspection_id INTEGER NOT NULL,
+      item_name TEXT NOT NULL,
+      item_category TEXT,
+      condition TEXT,
+      has_damage INTEGER DEFAULT 0,
+      damage_description TEXT,
+      damage_photo_url TEXT,
+      repair_cost_estimate REAL,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (inspection_id) REFERENCES inspections(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS damages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      booking_id INTEGER,
+      car_id INTEGER NOT NULL,
+      inspection_id INTEGER,
+      type TEXT NOT NULL,
+      location TEXT,
+      severity TEXT DEFAULT 'minor',
+      description TEXT,
+      repair_cost_estimate REAL DEFAULT 0,
+      actual_repair_cost REAL,
+      photo_url TEXT,
+      annotation_data TEXT,
+      customer_acknowledged INTEGER DEFAULT 0,
+      customer_signature TEXT,
+      status TEXT DEFAULT 'reported',
+      linked_maintenance_id INTEGER,
+      resolved_at DATETIME,
+      resolved_by INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (booking_id) REFERENCES bookings(id),
+      FOREIGN KEY (car_id) REFERENCES cars(id),
+      FOREIGN KEY (inspection_id) REFERENCES inspections(id)
+    );
+
+    -- ==================== BOOKINGS & RENTALS ====================
+    
+    CREATE TABLE IF NOT EXISTS bookings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      booking_number TEXT UNIQUE,
+      branch_id INTEGER REFERENCES branches(id),
+      pickup_branch_id INTEGER,
+      dropoff_branch_id INTEGER,
+      customer_id INTEGER NOT NULL,
+      car_id INTEGER NOT NULL,
+      start_datetime DATETIME NOT NULL,
+      end_datetime DATETIME NOT NULL,
+      actual_pickup_datetime DATETIME,
+      actual_return_datetime DATETIME,
+      pickup_location TEXT,
+      dropoff_location TEXT,
+      pickup_odometer INTEGER,
+      return_odometer INTEGER,
+      pickup_fuel_level INTEGER,
+      return_fuel_level INTEGER,
+      base_daily_price REAL DEFAULT 0,
+      total_days INTEGER,
+      subtotal REAL DEFAULT 0,
+      discount_amount REAL DEFAULT 0,
+      addon_total REAL DEFAULT 0,
+      tax_amount REAL DEFAULT 0,
+      total_price REAL NOT NULL,
+      deposit_amount REAL DEFAULT 0,
+      deposit_status TEXT DEFAULT 'pending',
+      payment_status TEXT DEFAULT 'pending',
+      amount_paid REAL DEFAULT 0,
+      balance_due REAL DEFAULT 0,
+      voucher_code TEXT,
+      voucher_discount REAL DEFAULT 0,
+      sales_channel TEXT DEFAULT 'walk-in',
+      rate_type TEXT DEFAULT 'daily',
+      is_non_revenue INTEGER DEFAULT 0,
+      non_revenue_reason TEXT,
+      status TEXT DEFAULT 'DRAFT',
+      contract_html TEXT,
+      contract_signed INTEGER DEFAULT 0,
+      customer_signature TEXT,
+      notes TEXT,
+      internal_notes TEXT,
+      created_by INTEGER,
+      updated_by INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (customer_id) REFERENCES customers(id),
+      FOREIGN KEY (car_id) REFERENCES cars(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS addon_catalog (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      description TEXT,
+      category TEXT,
+      price_type TEXT DEFAULT 'per_day',
+      price REAL NOT NULL,
+      max_quantity INTEGER DEFAULT 1,
+      is_active INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS booking_addons (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      booking_id INTEGER NOT NULL,
+      addon_id INTEGER,
+      addon_name TEXT NOT NULL,
+      quantity INTEGER DEFAULT 1,
+      unit_price REAL NOT NULL,
+      total_price REAL NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE,
+      FOREIGN KEY (addon_id) REFERENCES addon_catalog(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS deposit_ledger (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      booking_id INTEGER NOT NULL,
+      transaction_type TEXT NOT NULL,
+      amount REAL NOT NULL,
+      payment_method TEXT,
+      reference_number TEXT,
+      notes TEXT,
+      processed_by INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (booking_id) REFERENCES bookings(id)
+    );
+
+    -- ==================== PRICING ENGINE ====================
+    
+    CREATE TABLE IF NOT EXISTS rate_tables (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT,
+      car_category TEXT NOT NULL,
+      car_id INTEGER,
+      season TEXT NOT NULL,
+      sales_channel TEXT NOT NULL,
+      rate_type TEXT DEFAULT 'daily',
+      min_days INTEGER DEFAULT 1,
+      max_days INTEGER,
+      daily_rate REAL NOT NULL,
+      weekly_rate REAL,
+      monthly_rate REAL,
+      discount_percent REAL DEFAULT 0,
+      weekend_multiplier REAL DEFAULT 1.0,
+      priority INTEGER DEFAULT 0,
+      valid_from DATE,
+      valid_until DATE,
+      is_active INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS vouchers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT UNIQUE NOT NULL,
+      name TEXT,
+      description TEXT,
+      discount_type TEXT DEFAULT 'percent',
+      discount_value REAL NOT NULL,
+      min_rental_days INTEGER DEFAULT 1,
+      min_rental_amount REAL,
+      max_discount_amount REAL,
+      valid_from DATE,
+      valid_until DATE,
+      usage_limit INTEGER,
+      times_used INTEGER DEFAULT 0,
+      applicable_categories TEXT,
+      applicable_channels TEXT,
+      is_active INTEGER DEFAULT 1,
+      created_by INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS corporate_rates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      company_name TEXT NOT NULL,
+      contact_person TEXT,
+      contact_email TEXT,
+      contact_phone TEXT,
+      discount_percent REAL DEFAULT 0,
+      credit_limit REAL,
+      payment_terms INTEGER DEFAULT 30,
+      contract_start DATE,
+      contract_end DATE,
+      notes TEXT,
+      is_active INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- ==================== FINES & VIOLATIONS ====================
+    
     CREATE TABLE IF NOT EXISTS fines (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       booking_id INTEGER,
@@ -161,34 +707,142 @@ function initializeDatabase() {
       car_id INTEGER NOT NULL,
       fine_type TEXT NOT NULL,
       authority_name TEXT,
+      fine_reference TEXT,
       fine_date TEXT,
+      violation_location TEXT,
       amount REAL NOT NULL,
+      surcharge_amount REAL DEFAULT 0,
+      surcharge_applied_at DATETIME,
+      total_amount REAL,
       status TEXT DEFAULT 'PENDING',
+      payment_date DATE,
+      payment_reference TEXT,
       document_url TEXT,
+      notes TEXT,
+      notified_customer INTEGER DEFAULT 0,
+      created_by INTEGER,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (booking_id) REFERENCES bookings(id),
       FOREIGN KEY (customer_id) REFERENCES customers(id),
       FOREIGN KEY (car_id) REFERENCES cars(id)
     );
 
-    CREATE TABLE IF NOT EXISTS rate_tables (
+    -- ==================== GPS & TELEMATICS (PREPARATION) ====================
+    
+    CREATE TABLE IF NOT EXISTS gps_devices (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      car_category TEXT NOT NULL,
-      season TEXT NOT NULL,
-      sales_channel TEXT NOT NULL,
-      min_days INTEGER DEFAULT 1,
-      daily_rate REAL NOT NULL,
-      discount_percent REAL DEFAULT 0,
+      car_id INTEGER NOT NULL,
+      device_id TEXT UNIQUE,
+      provider TEXT,
+      sim_number TEXT,
+      is_active INTEGER DEFAULT 1,
+      last_sync DATETIME,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (car_id) REFERENCES cars(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS gps_data (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      car_id INTEGER NOT NULL,
+      latitude REAL,
+      longitude REAL,
+      speed REAL,
+      heading INTEGER,
+      altitude REAL,
+      odometer INTEGER,
+      fuel_level REAL,
+      engine_status TEXT,
+      ignition_on INTEGER,
+      recorded_at DATETIME NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (car_id) REFERENCES cars(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS geofences (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      description TEXT,
+      fence_type TEXT DEFAULT 'circle',
+      coordinates TEXT NOT NULL,
+      radius_meters REAL,
       is_active INTEGER DEFAULT 1,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS geofence_alerts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      car_id INTEGER NOT NULL,
+      geofence_id INTEGER NOT NULL,
+      alert_type TEXT NOT NULL,
+      triggered_at DATETIME NOT NULL,
+      acknowledged INTEGER DEFAULT 0,
+      acknowledged_by INTEGER,
+      acknowledged_at DATETIME,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (car_id) REFERENCES cars(id),
+      FOREIGN KEY (geofence_id) REFERENCES geofences(id)
+    );
   `);
 
+  // Seed default roles
+  const rolesExist = db.prepare("SELECT COUNT(*) as count FROM roles").get() as any;
+  if (rolesExist.count === 0) {
+    const roles = [
+      { name: 'Admin', description: 'Full system access', permissions: JSON.stringify(['*']), is_system: 1 },
+      { name: 'Branch Manager', description: 'Manage branch operations', permissions: JSON.stringify(['fleet', 'rentals', 'customers', 'reports.branch']), is_system: 1 },
+      { name: 'Workshop Technician', description: 'Manage maintenance and repairs', permissions: JSON.stringify(['fleet.view', 'maintenance', 'inspections']), is_system: 1 },
+      { name: 'Accountant', description: 'Financial operations', permissions: JSON.stringify(['finance', 'reports.financial', 'fines']), is_system: 1 },
+      { name: 'Front-desk Agent', description: 'Customer service and bookings', permissions: JSON.stringify(['bookings', 'customers', 'inspections']), is_system: 1 }
+    ];
+    const insertRole = db.prepare("INSERT INTO roles (name, description, permissions, is_system) VALUES (?, ?, ?, ?)");
+    roles.forEach(r => insertRole.run(r.name, r.description, r.permissions, r.is_system));
+    console.log("Default roles created");
+  }
+
+  // Seed default admin
   const adminExists = db.prepare("SELECT id FROM admins WHERE email = ?").get("admin@rentcar.com");
   if (!adminExists) {
     const hashedPassword = bcrypt.hashSync("admin123", 10);
-    db.prepare("INSERT INTO admins (email, password) VALUES (?, ?)").run("admin@rentcar.com", hashedPassword);
+    db.prepare("INSERT INTO admins (email, password, full_name, role_id) VALUES (?, ?, ?, ?)").run("admin@rentcar.com", hashedPassword, "System Administrator", 1);
     console.log("Default admin created: admin@rentcar.com / admin123");
+  }
+
+  // Seed default add-ons catalog
+  const addonsExist = db.prepare("SELECT COUNT(*) as count FROM addon_catalog").get() as any;
+  if (addonsExist.count === 0) {
+    const addons = [
+      { name: 'GPS Navigation', description: 'Portable GPS device', category: 'equipment', price_type: 'per_day', price: 25, max_quantity: 1 },
+      { name: 'Baby Seat', description: 'Child safety seat (0-3 years)', category: 'equipment', price_type: 'per_day', price: 20, max_quantity: 2 },
+      { name: 'Booster Seat', description: 'Booster seat (4-8 years)', category: 'equipment', price_type: 'per_day', price: 15, max_quantity: 2 },
+      { name: 'WiFi Hotspot', description: 'Mobile WiFi device', category: 'equipment', price_type: 'per_day', price: 30, max_quantity: 1 },
+      { name: 'Additional Driver', description: 'Add extra authorized driver', category: 'service', price_type: 'per_day', price: 35, max_quantity: 3 },
+      { name: 'Roadside Assistance Premium', description: 'Enhanced roadside coverage', category: 'insurance', price_type: 'one_time', price: 50, max_quantity: 1 },
+      { name: 'Full Insurance Coverage', description: 'Zero deductible insurance', category: 'insurance', price_type: 'per_day', price: 45, max_quantity: 1 },
+      { name: 'Airport Delivery', description: 'Vehicle delivery to airport', category: 'service', price_type: 'one_time', price: 75, max_quantity: 1 },
+      { name: 'Airport Pickup', description: 'Vehicle pickup from airport', category: 'service', price_type: 'one_time', price: 75, max_quantity: 1 }
+    ];
+    const insertAddon = db.prepare("INSERT INTO addon_catalog (name, description, category, price_type, price, max_quantity) VALUES (?, ?, ?, ?, ?, ?)");
+    addons.forEach(a => insertAddon.run(a.name, a.description, a.category, a.price_type, a.price, a.max_quantity));
+    console.log("Default add-ons catalog created");
+  }
+
+  // Seed default settings
+  const settingsExist = db.prepare("SELECT COUNT(*) as count FROM settings").get() as any;
+  if (settingsExist.count === 0) {
+    const settings = [
+      { key: 'company_name', value: 'RentOS Car Rental', category: 'general' },
+      { key: 'default_currency', value: 'AED', category: 'general' },
+      { key: 'default_timezone', value: 'Asia/Dubai', category: 'general' },
+      { key: 'tax_rate', value: '5', category: 'finance' },
+      { key: 'deposit_percentage', value: '20', category: 'finance' },
+      { key: 'fine_surcharge_days', value: '14', category: 'fines' },
+      { key: 'fine_surcharge_percent', value: '25', category: 'fines' },
+      { key: 'booking_auto_cancel_hours', value: '24', category: 'bookings' },
+      { key: 'overdue_grace_hours', value: '2', category: 'bookings' }
+    ];
+    const insertSetting = db.prepare("INSERT INTO settings (key, value, category) VALUES (?, ?, ?)");
+    settings.forEach(s => insertSetting.run(s.key, s.value, s.category));
+    console.log("Default settings created");
   }
 
   console.log("Database initialized successfully");

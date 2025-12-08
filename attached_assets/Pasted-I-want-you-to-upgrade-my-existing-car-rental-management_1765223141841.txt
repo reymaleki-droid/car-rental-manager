@@ -1,0 +1,287 @@
+I want you to upgrade my existing car rental management platform (RentOS V2) into a far more advanced, enterprise-grade system. You must refactor the architecture, update the database schema, redesign the UI & UX, and add the full set of features listed below. The platform must evolve from a simple CRUD admin panel into a professional Fleet Management + Rental CRM system with dashboards, workflows, automation, and integration capabilities.
+
+✅ 1. UI/UX Requirements
+
+Redesign the entire UI with a modern, responsive, mobile-friendly layout. Requirements:
+
+Use TailwindCSS or a clean UI framework.
+
+Sidebar navigation with grouped menus (Fleet / Rentals / Finance / Operations / Settings).
+
+Toast notifications for success/error.
+
+Pagination, sorting, and advanced filters for all tables.
+
+Break long forms into logical steps or tabs.
+
+Add global search.
+
+Multi-language support (English + Arabic-ready, RTL capable).
+
+Multi-currency support (AED as default).
+
+✅ 2. Core Modules to Build or Upgrade
+2.1 Fleet Management (Advanced)
+
+Each vehicle must have a full digital profile:
+
+Technical specs
+
+Purchase date & cost
+
+Odometer tracking (manual or GPS input)
+
+Insurance & registration expiry reminders
+
+Maintenance history
+
+Damage history with photos
+
+Depreciation tracking
+
+Utilization rate calculation
+
+Status: Available / Booked / Workshop / Accident / Idle / Internal Use
+
+2.2 Maintenance & Workshop System
+
+Create a full maintenance management module:
+
+Preventive maintenance planning (based on time or odometer)
+
+Maintenance tasks & work orders
+
+Parts cost + labor cost
+
+Cars currently in workshop
+
+Accident repairs
+
+Service reminders
+
+Upload invoices/photos
+
+Downtime analytics
+
+2.3 Rental Booking Engine (Enhanced)
+
+Improve the booking system with:
+
+Conflict detection (no double-booking)
+
+Branch pick-up / drop-off
+
+Deposit management (different deposit rules per car category)
+
+Rate calculation (daily/weekly/monthly)
+
+Add-ons (GPS, baby seat, insurance tiers)
+
+Contract generator (PDF)
+
+Digital signature support
+
+Ability to upload customer documents
+
+Auto-expiry of draft reservations
+
+Hold/Pre-Authorization support
+
+2.4 Pricing Engine (Rate Tables)
+
+Create a professional multi-condition price engine:
+
+Seasonal rates (Low / High / Peak)
+
+Channel-based rates (Walk-in, Website, WhatsApp, Agent)
+
+Corporate pricing tables
+
+Discounts, vouchers, campaigns
+
+Weekend multipliers
+
+Long-term rental pricing
+
+Future support for AI-dynamic pricing
+
+2.5 CRM (Customer Relationship System)
+
+Upgrade customer module:
+
+Full customer timeline (bookings, fines, payments)
+
+Upload ID, license, passport
+
+Risk scoring (late returns, fines, accidents)
+
+Tagging (VIP, Corporate, High-Risk)
+
+Communication log
+
+Ability to send automated reminders
+
+2.6 Fines & Violations Module
+
+Enhance fines management:
+
+Upload violation document/photo
+
+Attach fine to booking + customer
+
+Track payment status
+
+Auto-calculate surcharge after X days
+
+Add fine to customer risk profile
+
+2.7 Damage & Inspection Module
+
+Create a pre-delivery & post-return inspection workflow:
+
+Upload photos & videos
+
+Annotate damage on an image
+
+Damage cost estimation
+
+Approve/reject damage with customer signature
+
+Link damage to maintenance if needed
+
+2.8 GPS & Telematics (Preparation Mode)
+
+Do NOT implement GPS reading, but prepare the system:
+
+Data model for external GPS
+
+Fields: latitude, longitude, fuel, odometer, speed
+
+Car location on map
+
+Geo-fencing alerts (future)
+
+2.9 Reporting & Analytics (Professional Dashboard)
+
+Upgrade dashboard with:
+
+Revenue by branch
+
+Revenue by car category
+
+Revenue per car
+
+Utilization rates
+
+Fleet status breakdown
+
+Maintenance cost per car
+
+Fines summary
+
+Customer leaderboard
+
+Loss-making assets report
+
+Weekly & monthly trend charts
+
+All charts must be dynamic and driven by real database queries.
+
+2.10 Roles & Permissions
+
+Add a complete RBAC system:
+
+Admin
+
+Branch Manager
+
+Workshop Technician
+
+Accountant
+
+Front-desk Agent
+
+Each role sees only the relevant modules.
+
+2.11 API Layer
+
+Create a documented REST API for:
+
+List cars
+
+Create booking
+
+Upload documents
+
+Get rates
+
+Webhook for payment gateway
+
+This will allow future website + mobile apps to integrate.
+
+2.12 Mobile App-Ready Endpoints
+
+Prepare endpoints for a future mobile app:
+
+Vehicle inspection (photos)
+
+Check-in / check-out workflow
+
+Signature capture
+
+Scan QR to open car profile
+
+✅ 3. Database Refactor
+
+Update the database schema:
+
+Normalize tables
+
+Add relations for maintenance, fines, damage, inspections
+
+Add rate tables with conditions
+
+Add customer risk profile
+
+Add logs for all activities
+
+Add audit trail
+
+✅ 4. Code Quality Requirements
+
+Modular architecture
+
+Services separated from controllers
+
+Migrations included
+
+Error handling with descriptive messages
+
+Full CRUD for all new modules
+
+Use JWT authentication
+
+Protect sensitive routes via RBAC
+
+🔥 5. Final Deliverables Replit Must Produce
+
+Full upgraded codebase with all modules above
+
+New UI with responsive design
+
+New database schema + migrations
+
+Working dashboards & analytics
+
+All CRUD features fully functional
+
+API documentation
+
+Seed data for testing
+
+Admin demo login
+
+Clear upgrade notes
+
+🧨 Important: DO NOT REMOVE ANY EXISTING FUNCTIONALITY — Only enhance and restructure.
+🧨 Important: If any schema column is missing or outdated (like missing full_name), FIX it automatically.
