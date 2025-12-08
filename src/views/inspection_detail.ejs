@@ -1,0 +1,372 @@
+<%- include('partials/header', { title: 'Inspection #' + inspection.id, admin: admin }) %>
+
+<% if (success) { %>
+  <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+    </svg>
+    <span class="text-sm text-green-700"><%= success %></span>
+  </div>
+<% } %>
+
+<% if (error) { %>
+  <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-red-600" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+    </svg>
+    <span class="text-sm text-red-700"><%= error %></span>
+  </div>
+<% } %>
+
+<div class="mb-6 flex items-center justify-between">
+  <a href="/inspections" class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+    </svg>
+    Back to Inspections
+  </a>
+  <div class="flex items-center gap-2">
+    <% if (inspection.status !== 'completed') { %>
+      <form action="/inspections/<%= inspection.id %>/complete" method="POST" class="inline">
+        <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors" data-testid="button-complete">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+          Complete Inspection
+        </button>
+      </form>
+    <% } %>
+    <a href="/inspections/<%= inspection.id %>/edit" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors" data-testid="button-edit">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+      </svg>
+      Edit
+    </a>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-gray-900">Inspection #<%= inspection.id %></h1>
+  <p class="text-sm text-gray-500 mt-1"><%= inspection.brand %> <%= inspection.model %> (<%= inspection.plate_number %>)</p>
+</div>
+
+<!-- Status Cards -->
+<div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-gray-200 p-4">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Status</p>
+    <% 
+      const statusColors = {
+        'pending': 'bg-yellow-100 text-yellow-700',
+        'in_progress': 'bg-blue-100 text-blue-700',
+        'completed': 'bg-green-100 text-green-700'
+      };
+    %>
+    <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full <%= statusColors[inspection.status] || 'bg-gray-100 text-gray-700' %>">
+      <%= inspection.status ? inspection.status.replace('_', ' ').toUpperCase() : 'PENDING' %>
+    </span>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-4">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Type</p>
+    <% 
+      const typeLabels = {
+        'pre_rental': 'Pre-Rental',
+        'post_rental': 'Post-Rental',
+        'periodic': 'Periodic',
+        'damage_assessment': 'Damage'
+      };
+    %>
+    <span class="text-sm font-semibold text-gray-900"><%= typeLabels[inspection.inspection_type] || inspection.inspection_type %></span>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-4">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Condition</p>
+    <span class="text-sm font-semibold text-gray-900 capitalize"><%= inspection.overall_condition || 'Not Assessed' %></span>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-4">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Odometer</p>
+    <span class="text-sm font-semibold text-gray-900"><%= inspection.odometer_reading ? inspection.odometer_reading.toLocaleString() + ' km' : '-' %></span>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-4">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Damages</p>
+    <span class="text-sm font-semibold <%= damages.length > 0 ? 'text-red-600' : 'text-green-600' %>"><%= damages.length %> reported</span>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+  <div class="border-b border-gray-200">
+    <nav class="flex -mb-px">
+      <button type="button" class="tab-btn px-6 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600" data-tab="details" data-testid="tab-details">
+        Details
+      </button>
+      <button type="button" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300" data-tab="damages" data-testid="tab-damages">
+        Damages (<%= damages.length %>)
+      </button>
+      <button type="button" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300" data-tab="checklist" data-testid="tab-checklist">
+        Checklist
+      </button>
+    </nav>
+  </div>
+
+  <!-- Details Panel -->
+  <div id="panel-details" class="tab-panel p-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div>
+        <h3 class="text-sm font-semibold text-gray-900 mb-4">Inspection Information</h3>
+        <dl class="space-y-3">
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Vehicle</dt>
+            <dd class="text-sm font-medium text-gray-900"><a href="/cars/<%= inspection.car_id %>" class="text-blue-600 hover:underline"><%= inspection.brand %> <%= inspection.model %></a></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Plate Number</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= inspection.plate_number %></dd>
+          </div>
+          <% if (inspection.booking_id) { %>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Booking</dt>
+            <dd class="text-sm font-medium"><a href="/booking/<%= inspection.booking_id %>" class="text-blue-600 hover:underline">#<%= inspection.booking_id %></a></dd>
+          </div>
+          <% } %>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Fuel Level</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= inspection.fuel_level !== null ? inspection.fuel_level + '%' : '-' %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Cleanliness</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= inspection.cleanliness_score ? inspection.cleanliness_score + '/5' : '-' %></dd>
+          </div>
+        </dl>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-gray-900 mb-4">Timeline</h3>
+        <dl class="space-y-3">
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Created</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= new Date(inspection.created_at).toLocaleString() %></dd>
+          </div>
+        </dl>
+        
+        <% if (inspection.notes) { %>
+        <div class="mt-6">
+          <h3 class="text-sm font-semibold text-gray-900 mb-2">Notes</h3>
+          <p class="text-sm text-gray-600 bg-gray-50 rounded-lg p-3"><%= inspection.notes %></p>
+        </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Damages Panel -->
+  <div id="panel-damages" class="tab-panel p-6 hidden">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-sm font-semibold text-gray-900">Reported Damages</h3>
+      <button type="button" onclick="document.getElementById('damageModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors" data-testid="button-add-damage">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        Report Damage
+      </button>
+    </div>
+    
+    <% if (damages.length === 0) { %>
+      <div class="text-center py-8">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p class="text-gray-500">No damages reported</p>
+        <p class="text-sm text-gray-400">Vehicle is in good condition</p>
+      </div>
+    <% } else { %>
+      <div class="space-y-4">
+        <% damages.forEach(damage => { %>
+          <div class="border border-gray-200 rounded-lg p-4" data-testid="row-damage-<%= damage.id %>">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-sm font-semibold text-gray-900"><%= damage.type %></span>
+                  <% 
+                    const severityColors = {
+                      'minor': 'bg-yellow-100 text-yellow-700',
+                      'moderate': 'bg-orange-100 text-orange-700',
+                      'severe': 'bg-red-100 text-red-700'
+                    };
+                  %>
+                  <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full <%= severityColors[damage.severity] || 'bg-gray-100 text-gray-700' %>">
+                    <%= damage.severity ? damage.severity.toUpperCase() : 'MINOR' %>
+                  </span>
+                  <% 
+                    const damageStatusColors = {
+                      'reported': 'bg-blue-100 text-blue-700',
+                      'assessed': 'bg-purple-100 text-purple-700',
+                      'repaired': 'bg-green-100 text-green-700',
+                      'billed': 'bg-gray-100 text-gray-700'
+                    };
+                  %>
+                  <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full <%= damageStatusColors[damage.status] || 'bg-gray-100 text-gray-700' %>">
+                    <%= damage.status ? damage.status.toUpperCase() : 'REPORTED' %>
+                  </span>
+                </div>
+                <p class="text-sm text-gray-500">Location: <%= damage.location || 'Not specified' %></p>
+                <% if (damage.description) { %>
+                  <p class="text-sm text-gray-600 mt-1"><%= damage.description %></p>
+                <% } %>
+              </div>
+              <div class="text-right">
+                <% if (damage.repair_cost_estimate) { %>
+                  <p class="text-sm font-semibold text-gray-900">AED <%= damage.repair_cost_estimate.toFixed(2) %></p>
+                  <p class="text-xs text-gray-500">Estimated</p>
+                <% } %>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 mt-3 pt-3 border-t border-gray-100">
+              <form action="/inspections/<%= inspection.id %>/damages/<%= damage.id %>/status" method="POST" class="inline">
+                <input type="hidden" name="status" value="assessed">
+                <button type="submit" class="text-xs text-purple-600 hover:underline" <%= damage.status === 'assessed' || damage.status === 'repaired' ? 'disabled' : '' %>>Mark Assessed</button>
+              </form>
+              <span class="text-gray-300">|</span>
+              <form action="/inspections/<%= inspection.id %>/damages/<%= damage.id %>/status" method="POST" class="inline">
+                <input type="hidden" name="status" value="repaired">
+                <button type="submit" class="text-xs text-green-600 hover:underline" <%= damage.status === 'repaired' ? 'disabled' : '' %>>Mark Repaired</button>
+              </form>
+              <span class="text-gray-300">|</span>
+              <form action="/inspections/<%= inspection.id %>/damages/<%= damage.id %>/delete" method="POST" class="inline" onsubmit="return confirm('Delete this damage record?')">
+                <button type="submit" class="text-xs text-red-600 hover:underline" data-testid="button-delete-damage-<%= damage.id %>">Delete</button>
+              </form>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+      
+      <!-- Damage Summary -->
+      <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+        <div class="flex justify-between items-center">
+          <span class="text-sm font-medium text-gray-700">Total Estimated Repair Cost:</span>
+          <span class="text-lg font-bold text-gray-900">AED <%= damages.reduce((sum, d) => sum + (d.repair_cost_estimate || 0), 0).toFixed(2) %></span>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Checklist Panel -->
+  <div id="panel-checklist" class="tab-panel p-6 hidden">
+    <h3 class="text-sm font-semibold text-gray-900 mb-4">Inspection Checklist</h3>
+    <% if (items.length === 0) { %>
+      <div class="text-center py-8">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+        </svg>
+        <p class="text-gray-500">No checklist items</p>
+        <p class="text-sm text-gray-400">Checklist items will be added based on inspection type</p>
+      </div>
+    <% } else { %>
+      <div class="space-y-2">
+        <% items.forEach(item => { %>
+          <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+            <% if (item.is_checked) { %>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+              </svg>
+            <% } else { %>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+              </svg>
+            <% } %>
+            <span class="text-sm text-gray-700"><%= item.item_name %></span>
+            <% if (item.condition) { %>
+              <span class="text-xs text-gray-500 ml-auto"><%= item.condition %></span>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- Damage Modal -->
+<div id="damageModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between p-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-900">Report Damage</h3>
+      <button type="button" onclick="document.getElementById('damageModal').classList.add('hidden')" class="p-1 text-gray-400 hover:text-gray-600">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <form action="/inspections/<%= inspection.id %>/damages" method="POST" class="p-4 space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Damage Type <span class="text-red-500">*</span></label>
+        <select name="type" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-damage-type">
+          <option value="Scratch">Scratch</option>
+          <option value="Dent">Dent</option>
+          <option value="Crack">Crack</option>
+          <option value="Broken Part">Broken Part</option>
+          <option value="Interior Damage">Interior Damage</option>
+          <option value="Mechanical">Mechanical Issue</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+        <select name="location" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-damage-location">
+          <option value="">Select Location</option>
+          <option value="Front Bumper">Front Bumper</option>
+          <option value="Rear Bumper">Rear Bumper</option>
+          <option value="Left Side">Left Side</option>
+          <option value="Right Side">Right Side</option>
+          <option value="Hood">Hood</option>
+          <option value="Roof">Roof</option>
+          <option value="Trunk">Trunk</option>
+          <option value="Windshield">Windshield</option>
+          <option value="Wheel/Tire">Wheel/Tire</option>
+          <option value="Interior">Interior</option>
+          <option value="Engine">Engine</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Severity</label>
+        <select name="severity" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-damage-severity">
+          <option value="minor">Minor</option>
+          <option value="moderate">Moderate</option>
+          <option value="severe">Severe</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Estimated Repair Cost (AED)</label>
+        <input type="number" name="repair_cost_estimate" min="0" step="0.01" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-damage-cost">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+        <textarea name="description" rows="3" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Describe the damage..." data-testid="input-damage-description"></textarea>
+      </div>
+      <div class="flex justify-end gap-3 pt-2">
+        <button type="button" onclick="document.getElementById('damageModal').classList.add('hidden')" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+          Cancel
+        </button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700" data-testid="button-save-damage">
+          Report Damage
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Tab switching
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('text-blue-600', 'border-blue-600');
+        b.classList.add('text-gray-500', 'border-transparent');
+      });
+      btn.classList.remove('text-gray-500', 'border-transparent');
+      btn.classList.add('text-blue-600', 'border-blue-600');
+      
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('panel-' + btn.dataset.tab).classList.remove('hidden');
+    });
+  });
+</script>
+
+<%- include('partials/footer') %>

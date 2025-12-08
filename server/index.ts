@@ -175,7 +175,49 @@ function runMigrations() {
   addColumnIfMissing('fines', 'notified_customer', 'INTEGER', '0');
   addColumnIfMissing('fines', 'created_by', 'INTEGER', 'NULL');
 
-  // Damages migrations
+  // Damages migrations - fix booking_id to be nullable
+  try {
+    // Check if damages table needs to be recreated (booking_id should be nullable)
+    const tableInfo = db.prepare("PRAGMA table_info(damages)").all() as any[];
+    const bookingIdCol = tableInfo.find((c: any) => c.name === 'booking_id');
+    if (bookingIdCol && bookingIdCol.notnull === 1) {
+      console.log("Migrating damages table to allow NULL booking_id...");
+      // Backup and recreate
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS damages_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          booking_id INTEGER,
+          car_id INTEGER NOT NULL,
+          inspection_id INTEGER,
+          type TEXT NOT NULL,
+          location TEXT,
+          severity TEXT DEFAULT 'minor',
+          description TEXT,
+          repair_cost_estimate REAL DEFAULT 0,
+          actual_repair_cost REAL,
+          photo_url TEXT,
+          annotation_data TEXT,
+          customer_acknowledged INTEGER DEFAULT 0,
+          customer_signature TEXT,
+          status TEXT DEFAULT 'reported',
+          linked_maintenance_id INTEGER,
+          resolved_at DATETIME,
+          resolved_by INTEGER,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (booking_id) REFERENCES bookings(id),
+          FOREIGN KEY (car_id) REFERENCES cars(id),
+          FOREIGN KEY (inspection_id) REFERENCES inspections(id)
+        );
+        INSERT INTO damages_new SELECT * FROM damages;
+        DROP TABLE damages;
+        ALTER TABLE damages_new RENAME TO damages;
+      `);
+      console.log("Damages table migrated successfully");
+    }
+  } catch (e) {
+    console.log("Damages migration skipped or already applied");
+  }
+
   addColumnIfMissing('damages', 'car_id', 'INTEGER', 'NULL');
   addColumnIfMissing('damages', 'inspection_id', 'INTEGER', 'NULL');
   addColumnIfMissing('damages', 'location', 'TEXT', 'NULL');
@@ -843,6 +885,35 @@ function initializeDatabase() {
     const insertSetting = db.prepare("INSERT INTO settings (key, value, category) VALUES (?, ?, ?)");
     settings.forEach(s => insertSetting.run(s.key, s.value, s.category));
     console.log("Default settings created");
+  }
+
+  // Seed default branch
+  const branchesExist = db.prepare("SELECT COUNT(*) as count FROM branches").get() as any;
+  if (branchesExist.count === 0) {
+    db.prepare("INSERT INTO branches (name, code, city, address) VALUES (?, ?, ?, ?)").run('Main Branch', 'MAIN', 'Dubai', 'Business Bay, Dubai, UAE');
+    console.log("Default branch created");
+  }
+
+  // Seed sample cars
+  const carsExist = db.prepare("SELECT COUNT(*) as count FROM cars").get() as any;
+  if (carsExist.count === 0) {
+    const cars = [
+      { brand: 'Toyota', model: 'Camry', year: 2023, plate: 'DXB-A-12345', category: 'SEDAN', price: 180 },
+      { brand: 'Toyota', model: 'Land Cruiser', year: 2023, plate: 'DXB-B-23456', category: 'SUV', price: 350 },
+      { brand: 'Nissan', model: 'Patrol', year: 2022, plate: 'DXB-C-34567', category: 'SUV', price: 400 },
+      { brand: 'Honda', model: 'Civic', year: 2023, plate: 'DXB-D-45678', category: 'SEDAN', price: 150 },
+      { brand: 'BMW', model: '5 Series', year: 2023, plate: 'DXB-E-56789', category: 'LUXURY', price: 450 }
+    ];
+    const insertCar = db.prepare("INSERT INTO cars (branch_id, brand, model, year, plate_number, category, daily_base_price, status, current_odometer) VALUES (1, ?, ?, ?, ?, ?, ?, 'AVAILABLE', 5000)");
+    cars.forEach(c => insertCar.run(c.brand, c.model, c.year, c.plate, c.category, c.price));
+    console.log("Sample cars created");
+  }
+
+  // Seed sample customer
+  const customersExist = db.prepare("SELECT COUNT(*) as count FROM customers").get() as any;
+  if (customersExist.count === 0) {
+    db.prepare("INSERT INTO customers (full_name, phone, email, license_number, license_country, nationality) VALUES (?, ?, ?, ?, ?, ?)").run('John Smith', '+971501234567', 'john.smith@email.com', 'DL-12345678', 'UAE', 'British');
+    console.log("Sample customer created");
   }
 
   console.log("Database initialized successfully");
@@ -1920,6 +1991,259 @@ app.post("/maintenance/:id/tasks/:taskId/delete", authenticateToken, requirePerm
     res.redirect("/maintenance/" + req.params.id + "?success=Task deleted");
   } catch (error: any) {
     res.redirect("/maintenance/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+// ==================== INSPECTIONS ====================
+
+app.get("/inspections", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const sort = (req.query.sort as string) || 'created_at';
+  const dir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
+  const search = (req.query.search as string) || '';
+  const typeFilter = (req.query.type as string) || '';
+  const statusFilter = (req.query.status as string) || '';
+
+  const validSortColumns = ['id', 'created_at', 'inspection_type', 'status'];
+  const orderColumn = validSortColumns.includes(sort) ? `i.${sort}` : 'i.created_at';
+
+  let baseQuery = `FROM inspections i
+    LEFT JOIN cars c ON i.car_id = c.id`;
+  const conditions: string[] = [];
+  const params: any[] = [];
+
+  if (typeFilter) { conditions.push("i.inspection_type = ?"); params.push(typeFilter); }
+  if (statusFilter) { conditions.push("i.status = ?"); params.push(statusFilter); }
+  if (search) {
+    conditions.push("(c.brand LIKE ? OR c.model LIKE ? OR c.plate_number LIKE ?)");
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern);
+  }
+
+  if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
+
+  const countResult = db.prepare(`SELECT COUNT(*) as total ${baseQuery}`).get(...params) as any;
+  const total = countResult.total;
+  const totalPages = Math.ceil(total / limit);
+
+  const inspections = db.prepare(`SELECT i.*, c.brand, c.model, c.plate_number ${baseQuery} ORDER BY ${orderColumn} ${dir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
+
+  res.render("inspections_list", {
+    active: 'inspections',
+    title: 'Inspections',
+    admin: (req as any).admin,
+    inspections,
+    page, limit, total, totalPages,
+    search, typeFilter, statusFilter,
+    sort, dir,
+    success: req.query.success,
+    error: req.query.error
+  });
+});
+
+app.get("/inspections/new", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  const cars = db.prepare("SELECT * FROM cars ORDER BY brand, model").all();
+  const bookings = db.prepare(`SELECT b.id, c.full_name as customer_name, car.plate_number
+    FROM bookings b
+    LEFT JOIN customers c ON b.customer_id = c.id
+    LEFT JOIN cars car ON b.car_id = car.id
+    WHERE b.status IN ('ACTIVE', 'CONFIRMED')
+    ORDER BY b.created_at DESC`).all();
+
+  res.render("inspection_form", {
+    active: 'inspections',
+    title: 'New Inspection',
+    admin: (req as any).admin,
+    inspection: null,
+    cars,
+    bookings,
+    error: req.query.error
+  });
+});
+
+app.get("/inspections/:id", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  const inspection = db.prepare(`SELECT i.*, c.brand, c.model, c.plate_number
+    FROM inspections i
+    LEFT JOIN cars c ON i.car_id = c.id
+    WHERE i.id = ?`).get(req.params.id) as any;
+
+  if (!inspection) return res.redirect("/inspections?error=Inspection not found");
+
+  const damages = db.prepare("SELECT * FROM damages WHERE inspection_id = ? ORDER BY created_at DESC").all(req.params.id);
+  const items = db.prepare("SELECT * FROM inspection_items WHERE inspection_id = ? ORDER BY id").all(req.params.id);
+
+  res.render("inspection_detail", {
+    active: 'inspections',
+    title: 'Inspection #' + inspection.id,
+    admin: (req as any).admin,
+    inspection,
+    damages,
+    items,
+    success: req.query.success,
+    error: req.query.error
+  });
+});
+
+app.get("/inspections/:id/edit", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  const inspection = db.prepare("SELECT * FROM inspections WHERE id = ?").get(req.params.id);
+  if (!inspection) return res.redirect("/inspections?error=Inspection not found");
+
+  const cars = db.prepare("SELECT * FROM cars ORDER BY brand, model").all();
+  const bookings = db.prepare(`SELECT b.id, c.full_name as customer_name, car.plate_number
+    FROM bookings b
+    LEFT JOIN customers c ON b.customer_id = c.id
+    LEFT JOIN cars car ON b.car_id = car.id
+    ORDER BY b.created_at DESC`).all();
+
+  res.render("inspection_form", {
+    active: 'inspections',
+    title: 'Edit Inspection',
+    admin: (req as any).admin,
+    inspection,
+    cars,
+    bookings,
+    error: req.query.error
+  });
+});
+
+app.post("/inspections", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  try {
+    const { car_id, booking_id, inspection_type, status, overall_condition, odometer_reading, fuel_level, cleanliness_score, notes } = req.body;
+
+    if (!car_id || !inspection_type) {
+      return res.redirect("/inspections/new?error=Vehicle and type are required");
+    }
+
+    const result = db.prepare(`
+      INSERT INTO inspections (car_id, booking_id, inspection_type, status, overall_condition, odometer_reading, fuel_level, cleanliness_score, notes, inspector_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      car_id,
+      booking_id || null,
+      inspection_type,
+      status || 'pending',
+      overall_condition || null,
+      odometer_reading ? parseInt(odometer_reading) : null,
+      fuel_level ? parseInt(fuel_level) : null,
+      cleanliness_score ? parseInt(cleanliness_score) : null,
+      notes || null,
+      (req as any).admin?.id || null
+    );
+
+    // Update car odometer if provided
+    if (odometer_reading) {
+      db.prepare("UPDATE cars SET current_odometer = ? WHERE id = ? AND (current_odometer IS NULL OR current_odometer < ?)").run(parseInt(odometer_reading), car_id, parseInt(odometer_reading));
+    }
+
+    logAudit(db, (req as any).admin?.id, 'create', 'inspection', result.lastInsertRowid, null, req.body, req.ip);
+    res.redirect("/inspections/" + result.lastInsertRowid + "?success=Inspection created");
+  } catch (error: any) {
+    res.redirect("/inspections/new?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/inspections/:id", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  try {
+    const inspection = db.prepare("SELECT * FROM inspections WHERE id = ?").get(req.params.id) as any;
+    if (!inspection) return res.redirect("/inspections?error=Inspection not found");
+
+    const { car_id, booking_id, inspection_type, status, overall_condition, odometer_reading, fuel_level, cleanliness_score, notes } = req.body;
+
+    db.prepare(`
+      UPDATE inspections SET car_id = ?, booking_id = ?, inspection_type = ?, status = ?, overall_condition = ?, odometer_reading = ?, fuel_level = ?, cleanliness_score = ?, notes = ?
+      WHERE id = ?
+    `).run(
+      car_id,
+      booking_id || null,
+      inspection_type,
+      status || 'pending',
+      overall_condition || null,
+      odometer_reading ? parseInt(odometer_reading) : null,
+      fuel_level ? parseInt(fuel_level) : null,
+      cleanliness_score ? parseInt(cleanliness_score) : null,
+      notes || null,
+      req.params.id
+    );
+
+    logAudit(db, (req as any).admin?.id, 'update', 'inspection', req.params.id, inspection, req.body, req.ip);
+    res.redirect("/inspections/" + req.params.id + "?success=Inspection updated");
+  } catch (error: any) {
+    res.redirect("/inspections/" + req.params.id + "/edit?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/inspections/:id/complete", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  try {
+    db.prepare("UPDATE inspections SET status = 'completed' WHERE id = ?").run(req.params.id);
+    logAudit(db, (req as any).admin?.id, 'update', 'inspection', req.params.id, { status: 'pending' }, { status: 'completed' }, req.ip);
+    res.redirect("/inspections/" + req.params.id + "?success=Inspection completed");
+  } catch (error: any) {
+    res.redirect("/inspections/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+// Inspection Damages
+app.post("/inspections/:id/damages", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  try {
+    const inspection = db.prepare("SELECT * FROM inspections WHERE id = ?").get(req.params.id) as any;
+    if (!inspection) return res.redirect("/inspections?error=Inspection not found");
+
+    const { type, location, severity, repair_cost_estimate, description } = req.body;
+
+    if (!type) {
+      return res.redirect("/inspections/" + req.params.id + "?error=Damage type is required");
+    }
+
+    db.prepare(`
+      INSERT INTO damages (car_id, booking_id, inspection_id, type, location, severity, repair_cost_estimate, description, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'reported')
+    `).run(
+      inspection.car_id,
+      inspection.booking_id || null,
+      req.params.id,
+      type,
+      location || null,
+      severity || 'minor',
+      repair_cost_estimate ? parseFloat(repair_cost_estimate) : 0,
+      description || null
+    );
+
+    res.redirect("/inspections/" + req.params.id + "?success=Damage reported");
+  } catch (error: any) {
+    res.redirect("/inspections/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/inspections/:id/damages/:damageId/status", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  try {
+    const { status } = req.body;
+    const validStatuses = ['reported', 'assessed', 'repaired', 'billed'];
+    if (!validStatuses.includes(status)) {
+      return res.redirect("/inspections/" + req.params.id + "?error=Invalid status");
+    }
+
+    const updateFields = status === 'repaired' 
+      ? "status = ?, resolved_at = datetime('now'), resolved_by = ?" 
+      : "status = ?";
+    const updateParams = status === 'repaired' 
+      ? [status, (req as any).admin?.id, req.params.damageId] 
+      : [status, req.params.damageId];
+
+    db.prepare(`UPDATE damages SET ${updateFields} WHERE id = ?`).run(...updateParams);
+    res.redirect("/inspections/" + req.params.id + "?success=Damage status updated");
+  } catch (error: any) {
+    res.redirect("/inspections/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/inspections/:id/damages/:damageId/delete", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  try {
+    db.prepare("DELETE FROM damages WHERE id = ? AND inspection_id = ?").run(req.params.damageId, req.params.id);
+    res.redirect("/inspections/" + req.params.id + "?success=Damage deleted");
+  } catch (error: any) {
+    res.redirect("/inspections/" + req.params.id + "?error=" + encodeURIComponent(error.message));
   }
 });
 
