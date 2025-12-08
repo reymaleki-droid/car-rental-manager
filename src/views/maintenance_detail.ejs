@@ -1,0 +1,430 @@
+<%- include('partials/header', { title: 'Work Order Details', active: 'maintenance' }) %>
+
+<div class="mb-6">
+  <a href="/maintenance" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-2" data-testid="link-back">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+    </svg>
+    Back to Workshop
+  </a>
+  <div class="flex items-start justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-gray-900">Work Order #<%= record.id %></h1>
+      <p class="text-sm text-gray-500 mt-1"><%= record.brand %> <%= record.model %> (<%= record.plate_number %>)</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <% if (record.status === 'PLANNED') { %>
+        <form action="/maintenance/<%= record.id %>/start-workshop" method="POST" class="inline">
+          <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700" data-testid="button-start-workshop">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Start Work
+          </button>
+        </form>
+      <% } %>
+      <% if (record.status === 'IN_WORKSHOP') { %>
+        <form action="/maintenance/<%= record.id %>/complete" method="POST" class="inline">
+          <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700" data-testid="button-complete">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Complete
+          </button>
+        </form>
+      <% } %>
+      <a href="/maintenance/<%= record.id %>/edit" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50" data-testid="button-edit">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+        </svg>
+        Edit
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-status">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Status</p>
+    <% const statusColor = record.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : record.status === 'IN_WORKSHOP' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-700'; %>
+    <span class="inline-flex mt-2 px-3 py-1 rounded-full text-sm font-medium <%= statusColor %>"><%= record.status %></span>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-type">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Type</p>
+    <% const typeColor = record.type === 'ACCIDENT' ? 'bg-red-100 text-red-700' : record.type === 'REPAIR' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'; %>
+    <span class="inline-flex mt-2 px-3 py-1 rounded-full text-sm font-medium <%= typeColor %>"><%= record.type %></span>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-priority">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</p>
+    <% const priorityColor = record.priority === 'urgent' ? 'bg-red-100 text-red-700' : record.priority === 'high' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-700'; %>
+    <span class="inline-flex mt-2 px-3 py-1 rounded-full text-sm font-medium <%= priorityColor %> capitalize"><%= record.priority || 'normal' %></span>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-total-cost">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Cost</p>
+    <p class="text-xl font-bold text-gray-900 mt-1">AED <%= ((record.labor_cost || 0) + (record.parts_cost || 0) + (record.external_cost || 0)).toFixed(2) %></p>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-downtime">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Downtime</p>
+    <p class="text-xl font-bold text-gray-900 mt-1"><%= record.downtime_hours || 0 %> <span class="text-sm font-normal text-gray-500">hours</span></p>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
+  <div class="border-b border-gray-200">
+    <nav class="flex -mb-px">
+      <button onclick="showTab('details')" id="tab-details" class="tab-btn px-6 py-3 text-sm font-medium border-b-2 border-blue-600 text-blue-600" data-testid="tab-details">
+        Details
+      </button>
+      <button onclick="showTab('parts')" id="tab-parts" class="tab-btn px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300" data-testid="tab-parts">
+        Parts (<%= parts.length %>)
+      </button>
+      <button onclick="showTab('tasks')" id="tab-tasks" class="tab-btn px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300" data-testid="tab-tasks">
+        Tasks (<%= tasks.length %>)
+      </button>
+      <button onclick="showTab('timeline')" id="tab-timeline" class="tab-btn px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300" data-testid="tab-timeline">
+        Timeline
+      </button>
+    </nav>
+  </div>
+
+  <div id="panel-details" class="tab-panel p-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div>
+        <h3 class="text-sm font-semibold text-gray-900 mb-4">Work Order Information</h3>
+        <dl class="space-y-3">
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Vehicle</dt>
+            <dd class="text-sm font-medium text-gray-900"><a href="/cars/<%= record.car_id %>" class="text-blue-600 hover:underline"><%= record.brand %> <%= record.model %></a></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Plate Number</dt>
+            <dd class="text-sm font-mono text-gray-900"><%= record.plate_number %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Branch</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= record.branch_name || '-' %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Odometer at Service</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= record.odometer_at_service ? record.odometer_at_service.toLocaleString() + ' km' : '-' %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Vendor</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= record.vendor_name || 'In-house' %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Invoice #</dt>
+            <dd class="text-sm font-mono text-gray-900"><%= record.invoice_number || '-' %></dd>
+          </div>
+        </dl>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-gray-900 mb-4">Schedule & Dates</h3>
+        <dl class="space-y-3">
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Created</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= record.created_at ? new Date(record.created_at).toLocaleDateString() : '-' %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Scheduled Date</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= record.scheduled_date || '-' %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Started</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= record.started_date || '-' %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-sm text-gray-500">Completed</dt>
+            <dd class="text-sm font-medium text-gray-900"><%= record.completed_date || '-' %></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="mt-6 pt-6 border-t border-gray-200">
+      <h3 class="text-sm font-semibold text-gray-900 mb-4">Cost Breakdown</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-gray-50 rounded-lg p-4">
+          <p class="text-xs text-gray-500 uppercase">Labor</p>
+          <p class="text-lg font-semibold text-gray-900">AED <%= (record.labor_cost || 0).toFixed(2) %></p>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-4">
+          <p class="text-xs text-gray-500 uppercase">Parts</p>
+          <p class="text-lg font-semibold text-gray-900">AED <%= (record.parts_cost || 0).toFixed(2) %></p>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-4">
+          <p class="text-xs text-gray-500 uppercase">External</p>
+          <p class="text-lg font-semibold text-gray-900">AED <%= (record.external_cost || 0).toFixed(2) %></p>
+        </div>
+        <div class="bg-blue-50 rounded-lg p-4">
+          <p class="text-xs text-blue-600 uppercase font-medium">Total</p>
+          <p class="text-lg font-bold text-blue-700">AED <%= ((record.labor_cost || 0) + (record.parts_cost || 0) + (record.external_cost || 0)).toFixed(2) %></p>
+        </div>
+      </div>
+    </div>
+
+    <% if (record.notes) { %>
+    <div class="mt-6 pt-6 border-t border-gray-200">
+      <h3 class="text-sm font-semibold text-gray-900 mb-2">Notes</h3>
+      <p class="text-sm text-gray-600 whitespace-pre-wrap"><%= record.notes %></p>
+    </div>
+    <% } %>
+  </div>
+
+  <div id="panel-parts" class="tab-panel p-6 hidden">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-sm font-semibold text-gray-900">Parts Used</h3>
+      <button onclick="showAddPartModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-add-part">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        Add Part
+      </button>
+    </div>
+    <% if (parts.length === 0) { %>
+      <div class="text-center py-8">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        <p class="text-gray-500">No parts recorded</p>
+        <p class="text-sm text-gray-400">Add parts used in this maintenance</p>
+      </div>
+    <% } else { %>
+      <table class="w-full">
+        <thead>
+          <tr class="border-b border-gray-200">
+            <th class="text-left text-xs font-medium text-gray-500 uppercase py-2">Part Name</th>
+            <th class="text-left text-xs font-medium text-gray-500 uppercase py-2">Part #</th>
+            <th class="text-right text-xs font-medium text-gray-500 uppercase py-2">Qty</th>
+            <th class="text-right text-xs font-medium text-gray-500 uppercase py-2">Unit Cost</th>
+            <th class="text-right text-xs font-medium text-gray-500 uppercase py-2">Total</th>
+            <th class="text-right text-xs font-medium text-gray-500 uppercase py-2">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% parts.forEach(part => { %>
+            <tr data-testid="row-part-<%= part.id %>">
+              <td class="py-3 text-sm font-medium text-gray-900"><%= part.part_name %></td>
+              <td class="py-3 text-sm font-mono text-gray-500"><%= part.part_number || '-' %></td>
+              <td class="py-3 text-sm text-gray-900 text-right"><%= part.quantity %></td>
+              <td class="py-3 text-sm text-gray-900 text-right">AED <%= (part.unit_cost || 0).toFixed(2) %></td>
+              <td class="py-3 text-sm font-medium text-gray-900 text-right">AED <%= ((part.quantity || 1) * (part.unit_cost || 0)).toFixed(2) %></td>
+              <td class="py-3 text-right">
+                <form action="/maintenance/<%= record.id %>/parts/<%= part.id %>/delete" method="POST" class="inline" onsubmit="return confirm('Remove this part?')">
+                  <button type="submit" class="text-red-600 hover:text-red-700 text-sm" data-testid="button-delete-part-<%= part.id %>">Remove</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+        <tfoot>
+          <tr class="border-t-2 border-gray-200">
+            <td colspan="4" class="py-3 text-sm font-semibold text-gray-900 text-right">Parts Total:</td>
+            <td class="py-3 text-sm font-bold text-gray-900 text-right">AED <%= parts.reduce((sum, p) => sum + (p.quantity || 1) * (p.unit_cost || 0), 0).toFixed(2) %></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    <% } %>
+  </div>
+
+  <div id="panel-tasks" class="tab-panel p-6 hidden">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-sm font-semibold text-gray-900">Work Tasks</h3>
+      <button onclick="showAddTaskModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-add-task">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        Add Task
+      </button>
+    </div>
+    <% if (tasks.length === 0) { %>
+      <div class="text-center py-8">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+        </svg>
+        <p class="text-gray-500">No tasks defined</p>
+        <p class="text-sm text-gray-400">Break down the work into tasks</p>
+      </div>
+    <% } else { %>
+      <div class="space-y-3">
+        <% tasks.forEach(task => { %>
+          <div class="flex items-start gap-3 p-3 bg-gray-50 rounded-lg" data-testid="row-task-<%= task.id %>">
+            <form action="/maintenance/<%= record.id %>/tasks/<%= task.id %>/toggle" method="POST">
+              <button type="submit" class="mt-0.5" data-testid="button-toggle-task-<%= task.id %>">
+                <% if (task.status === 'completed') { %>
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                  </svg>
+                <% } else { %>
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                  </svg>
+                <% } %>
+              </button>
+            </form>
+            <div class="flex-1">
+              <p class="text-sm font-medium text-gray-900 <%= task.status === 'completed' ? 'line-through text-gray-500' : '' %>"><%= task.task_name %></p>
+              <% if (task.description) { %>
+                <p class="text-xs text-gray-500 mt-1"><%= task.description %></p>
+              <% } %>
+            </div>
+            <% if (task.estimated_hours) { %>
+              <span class="text-xs text-gray-500"><%= task.estimated_hours %> hrs</span>
+            <% } %>
+            <form action="/maintenance/<%= record.id %>/tasks/<%= task.id %>/delete" method="POST" class="inline" onsubmit="return confirm('Delete this task?')">
+              <button type="submit" class="text-gray-400 hover:text-red-600" data-testid="button-delete-task-<%= task.id %>">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </form>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <div id="panel-timeline" class="tab-panel p-6 hidden">
+    <h3 class="text-sm font-semibold text-gray-900 mb-4">Activity Timeline</h3>
+    <div class="relative">
+      <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-gray-200"></div>
+      <div class="space-y-6">
+        <% if (record.created_at) { %>
+          <div class="relative flex items-start gap-4 pl-10">
+            <div class="absolute left-2.5 w-3 h-3 bg-blue-500 rounded-full border-2 border-white"></div>
+            <div>
+              <p class="text-sm font-medium text-gray-900">Work Order Created</p>
+              <p class="text-xs text-gray-500"><%= new Date(record.created_at).toLocaleString() %></p>
+            </div>
+          </div>
+        <% } %>
+        <% if (record.scheduled_date) { %>
+          <div class="relative flex items-start gap-4 pl-10">
+            <div class="absolute left-2.5 w-3 h-3 bg-gray-400 rounded-full border-2 border-white"></div>
+            <div>
+              <p class="text-sm font-medium text-gray-900">Scheduled for Service</p>
+              <p class="text-xs text-gray-500"><%= record.scheduled_date %></p>
+            </div>
+          </div>
+        <% } %>
+        <% if (record.started_date) { %>
+          <div class="relative flex items-start gap-4 pl-10">
+            <div class="absolute left-2.5 w-3 h-3 bg-amber-500 rounded-full border-2 border-white"></div>
+            <div>
+              <p class="text-sm font-medium text-gray-900">Work Started</p>
+              <p class="text-xs text-gray-500"><%= record.started_date %></p>
+            </div>
+          </div>
+        <% } %>
+        <% if (record.completed_date) { %>
+          <div class="relative flex items-start gap-4 pl-10">
+            <div class="absolute left-2.5 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+            <div>
+              <p class="text-sm font-medium text-gray-900">Work Completed</p>
+              <p class="text-xs text-gray-500"><%= record.completed_date %></p>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="addPartModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+  <div class="bg-white rounded-xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-900">Add Part</h3>
+      <button onclick="hideAddPartModal()" class="text-gray-400 hover:text-gray-600">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <form method="POST" action="/maintenance/<%= record.id %>/parts">
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Part Name <span class="text-red-500">*</span></label>
+          <input type="text" name="part_name" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-part-name">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Part Number</label>
+          <input type="text" name="part_number" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-part-number">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Quantity <span class="text-red-500">*</span></label>
+            <input type="number" name="quantity" value="1" min="1" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-part-quantity">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Unit Cost (AED) <span class="text-red-500">*</span></label>
+            <input type="number" step="0.01" min="0" name="unit_cost" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-part-cost">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Supplier</label>
+          <input type="text" name="supplier" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-part-supplier">
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
+        <button type="button" onclick="hideAddPartModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save-part">Add Part</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="addTaskModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+  <div class="bg-white rounded-xl w-full max-w-md mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-900">Add Task</h3>
+      <button onclick="hideAddTaskModal()" class="text-gray-400 hover:text-gray-600">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <form method="POST" action="/maintenance/<%= record.id %>/tasks">
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Task Description <span class="text-red-500">*</span></label>
+          <input type="text" name="description" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., Replace brake pads" data-testid="input-task-description">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Labor Hours</label>
+            <input type="number" step="0.5" min="0" name="labor_hours" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-task-hours">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Technician</label>
+            <input type="text" name="technician_name" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-task-technician">
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
+        <button type="button" onclick="hideAddTaskModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save-task">Add Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function showTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.remove('border-blue-600', 'text-blue-600');
+    btn.classList.add('border-transparent', 'text-gray-500');
+  });
+  document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+  document.getElementById('tab-' + tabName).classList.remove('border-transparent', 'text-gray-500');
+  document.getElementById('tab-' + tabName).classList.add('border-blue-600', 'text-blue-600');
+  document.getElementById('panel-' + tabName).classList.remove('hidden');
+}
+function showAddPartModal() { document.getElementById('addPartModal').classList.remove('hidden'); }
+function hideAddPartModal() { document.getElementById('addPartModal').classList.add('hidden'); }
+function showAddTaskModal() { document.getElementById('addTaskModal').classList.remove('hidden'); }
+function hideAddTaskModal() { document.getElementById('addTaskModal').classList.add('hidden'); }
+</script>
+
+<%- include('partials/footer') %>

@@ -156,6 +156,7 @@
                       <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700" data-testid="button-complete-<%= record.id %>">Complete</button>
                     </form>
                   <% } %>
+                  <a href="/maintenance/<%= record.id %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100" data-testid="button-view-<%= record.id %>">View</a>
                   <a href="/maintenance/<%= record.id %>/edit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-edit-<%= record.id %>">Edit</a>
                   <form action="/maintenance/<%= record.id %>/delete" method="POST" class="inline" onsubmit="return confirm('Delete this record?')">
                     <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50" data-testid="button-delete-<%= record.id %>">Delete</button>

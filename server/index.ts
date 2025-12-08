@@ -1712,11 +1712,28 @@ app.get("/maintenance/:id/edit", authenticateToken, requirePermission('maintenan
 
 app.post("/maintenance", authenticateToken, requirePermission('maintenance.create'), (req, res) => {
   try {
-    const { car_id, type, status, scheduled_date, odometer, cost, notes } = req.body;
+    const { 
+      car_id, type, status, priority, scheduled_date, 
+      odometer_at_service, downtime_hours, labor_cost, parts_cost, external_cost, cost,
+      vendor_name, invoice_number, invoice_url, notes 
+    } = req.body;
     if (!car_id || !type) return res.redirect("/maintenance/new?error=Car and type are required");
-    const result = db.prepare("INSERT INTO maintenance (car_id, type, status, scheduled_date, odometer, cost, notes) VALUES (?, ?, ?, ?, ?, ?, ?)").run(parseInt(car_id), type, status || 'PLANNED', scheduled_date || null, odometer ? parseInt(odometer) : null, parseFloat(cost) || 0, notes || null);
-    logAudit(req.admin.id, 'create', 'maintenance', result.lastInsertRowid as number, null, { car_id, type, status }, req);
-    res.redirect("/maintenance?success=Record created");
+    
+    const result = db.prepare(`
+      INSERT INTO maintenance (
+        car_id, type, status, priority, scheduled_date,
+        odometer_at_service, downtime_hours, labor_cost, parts_cost, external_cost, cost,
+        vendor_name, invoice_number, invoice_url, notes, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      parseInt(car_id), type, status || 'PLANNED', priority || 'normal', scheduled_date || null,
+      odometer_at_service ? parseInt(odometer_at_service) : null, parseFloat(downtime_hours) || 0,
+      parseFloat(labor_cost) || 0, parseFloat(parts_cost) || 0, parseFloat(external_cost) || 0, parseFloat(cost) || 0,
+      vendor_name || null, invoice_number || null, invoice_url || null, notes || null, req.admin.id
+    );
+    
+    logAudit(req.admin.id, 'create', 'maintenance', result.lastInsertRowid as number, null, { car_id, type, status, priority }, req);
+    res.redirect("/maintenance/" + result.lastInsertRowid + "?success=Work order created");
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
   }
@@ -1724,11 +1741,30 @@ app.post("/maintenance", authenticateToken, requirePermission('maintenance.creat
 
 app.post("/maintenance/:id", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
   try {
-    const { type, status, scheduled_date, completed_date, odometer, cost, notes } = req.body;
+    const { 
+      type, status, priority, scheduled_date, started_date, completed_date, 
+      odometer_at_service, downtime_hours, labor_cost, parts_cost, external_cost, cost,
+      vendor_name, invoice_number, invoice_url, notes 
+    } = req.body;
+    
     const oldRecord = db.prepare("SELECT * FROM maintenance WHERE id = ?").get(req.params.id);
-    db.prepare("UPDATE maintenance SET type = ?, status = ?, scheduled_date = ?, completed_date = ?, odometer = ?, cost = ?, notes = ? WHERE id = ?").run(type, status, scheduled_date || null, completed_date || null, odometer ? parseInt(odometer) : null, parseFloat(cost) || 0, notes || null, req.params.id);
-    logAudit(req.admin.id, 'update', 'maintenance', parseInt(req.params.id), oldRecord, { type, status, cost }, req);
-    res.redirect("/maintenance?success=Record updated");
+    
+    db.prepare(`
+      UPDATE maintenance SET 
+        type = ?, status = ?, priority = ?, scheduled_date = ?, started_date = ?, completed_date = ?,
+        odometer_at_service = ?, downtime_hours = ?, labor_cost = ?, parts_cost = ?, external_cost = ?, cost = ?,
+        vendor_name = ?, invoice_number = ?, invoice_url = ?, notes = ?
+      WHERE id = ?
+    `).run(
+      type, status, priority || 'normal', scheduled_date || null, started_date || null, completed_date || null,
+      odometer_at_service ? parseInt(odometer_at_service) : null, parseFloat(downtime_hours) || 0,
+      parseFloat(labor_cost) || 0, parseFloat(parts_cost) || 0, parseFloat(external_cost) || 0, parseFloat(cost) || 0,
+      vendor_name || null, invoice_number || null, invoice_url || null, notes || null,
+      req.params.id
+    );
+    
+    logAudit(req.admin.id, 'update', 'maintenance', parseInt(req.params.id), oldRecord, { type, status, priority, cost }, req);
+    res.redirect("/maintenance/" + req.params.id + "?success=Work order updated");
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
   }
@@ -1737,10 +1773,17 @@ app.post("/maintenance/:id", authenticateToken, requirePermission('maintenance.e
 app.post("/maintenance/:id/complete", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
   try {
     const record = db.prepare("SELECT * FROM maintenance WHERE id = ?").get(req.params.id) as any;
-    db.prepare("UPDATE maintenance SET status = 'COMPLETED', completed_date = date('now') WHERE id = ?").run(req.params.id);
+    db.prepare("UPDATE maintenance SET status = 'COMPLETED', completed_date = date('now'), completed_by = ? WHERE id = ?").run(req.admin.id, req.params.id);
     db.prepare("UPDATE cars SET status = 'AVAILABLE' WHERE id = ?").run(record.car_id);
     logAudit(req.admin.id, 'status_change', 'maintenance', parseInt(req.params.id), { status: record.status }, { status: 'COMPLETED' }, req);
-    res.redirect("/maintenance?success=Maintenance completed, car available");
+    
+    // Redirect back to detail if coming from there, otherwise list
+    const referer = req.headers.referer || '';
+    if (referer.includes('/maintenance/' + req.params.id)) {
+      res.redirect("/maintenance/" + req.params.id + "?success=Work completed");
+    } else {
+      res.redirect("/maintenance?success=Maintenance completed, car available");
+    }
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
   }
@@ -1749,10 +1792,17 @@ app.post("/maintenance/:id/complete", authenticateToken, requirePermission('main
 app.post("/maintenance/:id/start-workshop", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
   try {
     const record = db.prepare("SELECT * FROM maintenance WHERE id = ?").get(req.params.id) as any;
-    db.prepare("UPDATE maintenance SET status = 'IN_WORKSHOP' WHERE id = ?").run(req.params.id);
+    db.prepare("UPDATE maintenance SET status = 'IN_WORKSHOP', started_date = date('now') WHERE id = ?").run(req.params.id);
     db.prepare("UPDATE cars SET status = 'WORKSHOP' WHERE id = ?").run(record.car_id);
     logAudit(req.admin.id, 'status_change', 'maintenance', parseInt(req.params.id), { status: record.status }, { status: 'IN_WORKSHOP' }, req);
-    res.redirect("/maintenance?success=Car sent to workshop");
+    
+    // Redirect back to detail if coming from there, otherwise list
+    const referer = req.headers.referer || '';
+    if (referer.includes('/maintenance/' + req.params.id)) {
+      res.redirect("/maintenance/" + req.params.id + "?success=Work started");
+    } else {
+      res.redirect("/maintenance?success=Car sent to workshop");
+    }
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
   }
@@ -1766,6 +1816,110 @@ app.post("/maintenance/:id/delete", authenticateToken, requirePermission('mainte
     res.redirect("/maintenance?success=Record deleted");
   } catch (error: any) {
     res.redirect("/maintenance?error=" + encodeURIComponent(error.message));
+  }
+});
+
+// Maintenance Detail View
+app.get("/maintenance/:id", authenticateToken, requirePermission('maintenance.view'), (req, res) => {
+  const record = db.prepare(`
+    SELECT m.*, c.brand, c.model, c.plate_number, c.current_odometer, b.name as branch_name
+    FROM maintenance m
+    LEFT JOIN cars c ON m.car_id = c.id
+    LEFT JOIN branches b ON c.branch_id = b.id
+    WHERE m.id = ?
+  `).get(req.params.id) as any;
+  
+  if (!record) return res.redirect("/maintenance?error=Record not found");
+  
+  const parts = db.prepare("SELECT * FROM maintenance_parts WHERE maintenance_id = ? ORDER BY id").all(req.params.id);
+  const tasks = db.prepare("SELECT * FROM maintenance_tasks WHERE maintenance_id = ? ORDER BY id").all(req.params.id);
+  
+  res.render("maintenance_detail", { 
+    active: 'maintenance', 
+    title: 'Work Order #' + record.id, 
+    record, 
+    parts, 
+    tasks,
+    success: req.query.success, 
+    error: req.query.error 
+  });
+});
+
+// Maintenance Parts
+app.post("/maintenance/:id/parts", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
+  try {
+    const { part_name, part_number, quantity, unit_cost, supplier } = req.body;
+    if (!part_name || !quantity || !unit_cost) {
+      return res.redirect("/maintenance/" + req.params.id + "?error=Part name, quantity and cost are required");
+    }
+    
+    db.prepare(`
+      INSERT INTO maintenance_parts (maintenance_id, part_name, part_number, quantity, unit_cost, vendor)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(req.params.id, part_name, part_number || null, parseInt(quantity), parseFloat(unit_cost), supplier || null);
+    
+    // Update parts_cost on maintenance record
+    const partsTotal = db.prepare("SELECT SUM(quantity * unit_cost) as total FROM maintenance_parts WHERE maintenance_id = ?").get(req.params.id) as any;
+    db.prepare("UPDATE maintenance SET parts_cost = ? WHERE id = ?").run(partsTotal.total || 0, req.params.id);
+    
+    res.redirect("/maintenance/" + req.params.id + "?success=Part added");
+  } catch (error: any) {
+    res.redirect("/maintenance/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/maintenance/:id/parts/:partId/delete", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
+  try {
+    db.prepare("DELETE FROM maintenance_parts WHERE id = ? AND maintenance_id = ?").run(req.params.partId, req.params.id);
+    
+    // Update parts_cost on maintenance record
+    const partsTotal = db.prepare("SELECT SUM(quantity * unit_cost) as total FROM maintenance_parts WHERE maintenance_id = ?").get(req.params.id) as any;
+    db.prepare("UPDATE maintenance SET parts_cost = ? WHERE id = ?").run(partsTotal.total || 0, req.params.id);
+    
+    res.redirect("/maintenance/" + req.params.id + "?success=Part removed");
+  } catch (error: any) {
+    res.redirect("/maintenance/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+// Maintenance Tasks
+app.post("/maintenance/:id/tasks", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
+  try {
+    const { description, labor_hours, technician_name } = req.body;
+    if (!description) {
+      return res.redirect("/maintenance/" + req.params.id + "?error=Task description is required");
+    }
+    
+    db.prepare(`
+      INSERT INTO maintenance_tasks (maintenance_id, task_name, description, estimated_hours, status)
+      VALUES (?, ?, ?, ?, 'pending')
+    `).run(req.params.id, description, technician_name ? 'Assigned to: ' + technician_name : null, parseFloat(labor_hours) || null);
+    
+    res.redirect("/maintenance/" + req.params.id + "?success=Task added");
+  } catch (error: any) {
+    res.redirect("/maintenance/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/maintenance/:id/tasks/:taskId/toggle", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
+  try {
+    const task = db.prepare("SELECT * FROM maintenance_tasks WHERE id = ? AND maintenance_id = ?").get(req.params.taskId, req.params.id) as any;
+    if (task) {
+      const newStatus = task.status === 'completed' ? 'pending' : 'completed';
+      db.prepare("UPDATE maintenance_tasks SET status = ?, completed_at = ? WHERE id = ?").run(newStatus, newStatus === 'completed' ? new Date().toISOString() : null, req.params.taskId);
+    }
+    res.redirect("/maintenance/" + req.params.id);
+  } catch (error: any) {
+    res.redirect("/maintenance/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/maintenance/:id/tasks/:taskId/delete", authenticateToken, requirePermission('maintenance.edit'), (req, res) => {
+  try {
+    db.prepare("DELETE FROM maintenance_tasks WHERE id = ? AND maintenance_id = ?").run(req.params.taskId, req.params.id);
+    res.redirect("/maintenance/" + req.params.id + "?success=Task deleted");
+  } catch (error: any) {
+    res.redirect("/maintenance/" + req.params.id + "?error=" + encodeURIComponent(error.message));
   }
 });
 
