@@ -11,8 +11,16 @@ The application runs automatically with the "Start application" workflow.
 ## Tech Stack
 - **Backend**: Node.js + Express
 - **Database**: SQLite (better-sqlite3) with foreign key enforcement
-- **Templating**: EJS
+- **Templating**: EJS with TailwindCSS CDN
+- **Styling**: TailwindCSS via CDN, Inter font family
 - **Authentication**: JWT with httpOnly cookies
+
+## Recent Changes (December 2024)
+- **Phase 1A Complete**: Database schema upgrade with 30+ enterprise tables
+- **Phase 1C Complete**: UI Foundation with TailwindCSS, grouped sidebar navigation, responsive design, toast notifications
+- All views refactored to use consistent header/footer partial pattern
+- Mobile-responsive sidebar with toggle button
+- Toast notification system for success/error messages
 
 ## Project Structure
 ```
@@ -20,11 +28,10 @@ The application runs automatically with the "Start application" workflow.
   index.ts           # Main server entry point (consolidated V2 implementation)
 /src
   /views
-    layout.ejs       # Base layout with sidebar
-    login.ejs        # Login page
+    login.ejs        # Login page with gradient styling
     dashboard.ejs    # Admin dashboard with stats
-    cars.ejs         # Car management
-    car_form.ejs     # Add/edit car form
+    cars.ejs         # Car/vehicle management
+    car_form.ejs     # Add/edit vehicle form
     customers.ejs    # Customer list
     customer_form.ejs # Add/edit customer form
     bookings.ejs     # Booking list
@@ -32,7 +39,7 @@ The application runs automatically with the "Start application" workflow.
     booking_detail.ejs # Booking details + damages + contract
     branches.ejs     # Branch management
     branch_form.ejs  # Add/edit branch form
-    maintenance_list.ejs # Maintenance records
+    maintenance_list.ejs # Workshop/maintenance records
     maintenance_form.ejs # Add/edit maintenance
     fines_list.ejs   # Fines management
     fine_form.ejs    # Add/edit fine
@@ -40,9 +47,11 @@ The application runs automatically with the "Start application" workflow.
     rate_form.ejs    # Add/edit rate rule
     reports_overview.ejs # Analytics dashboard
     /partials
-      sidebar.ejs    # Navigation sidebar
+      header.ejs     # Shared page header with TailwindCSS, sidebar, layout
+      footer.ejs     # Shared footer with toast notifications, mobile toggle
+      sidebar.ejs    # Navigation sidebar with grouped menu items
   /public
-    style.css        # Custom CSS styles
+    style.css        # Legacy CSS styles (being phased out for Tailwind)
 ```
 
 ## Database Schema (V2)
@@ -55,6 +64,10 @@ The application runs automatically with the "Start application" workflow.
 - **maintenance**: Maintenance records (car_id, type, status, scheduled_date, completed_date, cost, odometer, notes)
 - **fines**: Traffic fines (customer_id, car_id, booking_id, fine_type, amount, status, authority_name)
 - **rate_tables**: Dynamic pricing rules (car_category, season, sales_channel, min_days, daily_rate, discount_percent)
+- **roles**: RBAC roles (prepared for Phase 1B)
+- **permissions**: RBAC permissions (prepared for Phase 1B)
+- **add_on_catalog**: Add-on services catalog
+- **system_settings**: Application configuration
 
 ## V2 Features
 - **Multi-branch Support**: Cars and bookings can be assigned to branches
@@ -64,6 +77,23 @@ The application runs automatically with the "Start application" workflow.
 - **Digital Contracts**: Auto-generated HTML contracts for bookings
 - **Reports & Analytics**: Revenue tracking, fleet utilization, top performers
 - **Car Status Management**: AVAILABLE, BOOKED, WORKSHOP, ACCIDENT, IDLE
+
+## UI Design
+- **Color Scheme**: Blue/indigo primary, subtle grays for borders and text
+- **Font**: Inter (Google Fonts)
+- **Components**: TailwindCSS utility classes for all styling
+- **Layout**: Fixed sidebar (256px) + scrollable content area
+- **Responsive**: Mobile sidebar toggle with overlay
+- **Cards**: White background, rounded-xl corners, subtle borders
+- **Buttons**: Primary (blue-600), secondary (gray), danger (red)
+- **Status Badges**: Color-coded rounded pills
+
+## Sidebar Navigation Groups
+1. **Fleet**: Dashboard, Vehicles, Branches
+2. **Rentals**: Bookings, Customers
+3. **Finance**: Rate Tables, Fines
+4. **Operations**: Workshop (Maintenance)
+5. **Settings**: Reports (more items in Phase 1B)
 
 ## API Endpoints
 
@@ -134,3 +164,9 @@ The workflow runs: `npm run dev`
 - Professional admin tool aesthetic
 - Inter font family
 - Minimal, clean design
+- TailwindCSS for styling
+
+## Known Issues / TODOs
+- TailwindCSS CDN produces production warning - migrate to PostCSS build before production
+- Phase 1B (RBAC) pending
+- Phase 1D (Table Components with pagination/sorting/filtering) pending
