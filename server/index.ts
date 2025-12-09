@@ -841,13 +841,29 @@ function initializeDatabase() {
     console.log("Default roles created");
   }
 
-  // Seed default admin
+  // Seed default admin and test users for each role
   const adminExists = db.prepare("SELECT id FROM admins WHERE email = ?").get("admin@rentcar.com");
   if (!adminExists) {
     const hashedPassword = bcrypt.hashSync("admin123", 10);
     db.prepare("INSERT INTO admins (email, password, full_name, role_id) VALUES (?, ?, ?, ?)").run("admin@rentcar.com", hashedPassword, "System Administrator", 1);
     console.log("Default admin created: admin@rentcar.com / admin123");
   }
+  
+  // Seed test users for each role (for testing RBAC)
+  const testUsers = [
+    { email: 'manager@rentcar.com', name: 'Branch Manager User', role_id: 2 },
+    { email: 'workshop@rentcar.com', name: 'Workshop Technician User', role_id: 3 },
+    { email: 'accountant@rentcar.com', name: 'Accountant User', role_id: 4 },
+    { email: 'agent@rentcar.com', name: 'Front-desk Agent User', role_id: 5 }
+  ];
+  const testPassword = bcrypt.hashSync("test123", 10);
+  testUsers.forEach(user => {
+    const exists = db.prepare("SELECT id FROM admins WHERE email = ?").get(user.email);
+    if (!exists) {
+      db.prepare("INSERT INTO admins (email, password, full_name, role_id, branch_id, is_active) VALUES (?, ?, ?, ?, 1, 1)").run(user.email, testPassword, user.name, user.role_id);
+      console.log(`Test user created: ${user.email} / test123`);
+    }
+  });
 
   // Seed default add-ons catalog
   const addonsExist = db.prepare("SELECT COUNT(*) as count FROM addon_catalog").get() as any;
@@ -1047,6 +1063,9 @@ function authenticateToken(req: any, res: any, next: any) {
       return res.redirect("/login");
     }
     req.admin = user;
+    // Make user permissions available in all views
+    res.locals.userPermissions = user.permissions || [];
+    res.locals.currentUser = user;
     next();
   } catch (error) {
     res.clearCookie("token");
@@ -1082,7 +1101,8 @@ function requirePermission(...requiredPermissions: string[]) {
       return res.status(403).render("error", { 
         title: 'Access Denied',
         message: 'You do not have permission to access this resource.',
-        active: 'dashboard'
+        active: 'dashboard',
+        userPermissions: user.permissions || []
       });
     }
     next();
@@ -1233,8 +1253,27 @@ app.get("/dashboard", authenticateToken, (req, res) => {
 
 // Branches
 app.get("/branches", authenticateToken, requirePermission('branches.view'), (req, res) => {
-  const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
-  res.render("branches", { active: 'branches', title: 'Branches', branches, success: req.query.success, error: req.query.error });
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const search = (req.query.search as string || '').trim();
+  const sort = ['name', 'code', 'city', 'created_at'].includes(req.query.sort as string) ? req.query.sort as string : 'name';
+  const dir = req.query.dir === 'desc' ? 'DESC' : 'ASC';
+
+  let whereClause = '';
+  const params: any[] = [];
+  if (search) {
+    whereClause = "WHERE name LIKE ? OR code LIKE ? OR city LIKE ? OR address LIKE ?";
+    const searchPattern = `%${search}%`;
+    params.push(searchPattern, searchPattern, searchPattern, searchPattern);
+  }
+
+  const total = (db.prepare(`SELECT COUNT(*) as count FROM branches ${whereClause}`).get(...params) as any).count;
+  const branches = db.prepare(`SELECT * FROM branches ${whereClause} ORDER BY ${sort} ${dir} LIMIT ? OFFSET ?`).all(...params, limit, offset);
+
+  const filters = { search, sort, dir, page, limit };
+  const pagination = { page, limit, total, totalPages: Math.ceil(total / limit) };
+  res.render("branches", { active: 'branches', title: 'Branches', branches, filters, pagination, success: req.query.success, error: req.query.error });
 });
 
 app.get("/branches/new", authenticateToken, requirePermission('branches.create'), (req, res) => {

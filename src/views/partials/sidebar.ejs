@@ -1,4 +1,16 @@
 <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-sidebar transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col">
+  <%
+    // Permission check helper
+    const perms = userPermissions || ['*'];
+    const hasPerm = (required) => {
+      if (perms.includes('*')) return true;
+      if (perms.includes(required)) return true;
+      const category = required.split('.')[0];
+      if (perms.includes(category)) return true;
+      return false;
+    };
+    const hasAnyPerm = (...reqs) => reqs.some(r => hasPerm(r));
+  %>
   <div class="h-16 flex items-center gap-3 px-4 border-b border-gray-700/50">
     <div class="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -21,9 +33,11 @@
       <span class="font-medium">Dashboard</span>
     </a>
 
+    <% if (hasAnyPerm('fleet.view', 'maintenance.view', 'inspections.view', 'branches.view')) { %>
     <div>
       <p class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Fleet</p>
       <div class="space-y-1">
+        <% if (hasPerm('fleet.view')) { %>
         <a href="/cars" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'cars' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-cars">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
@@ -32,6 +46,8 @@
           </svg>
           <span>Vehicles</span>
         </a>
+        <% } %>
+        <% if (hasPerm('maintenance.view')) { %>
         <a href="/maintenance" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'maintenance' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-maintenance">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
@@ -39,86 +55,114 @@
           </svg>
           <span>Workshop</span>
         </a>
+        <% } %>
+        <% if (hasAnyPerm('inspections.view', 'fleet.view')) { %>
         <a href="/inspections" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'inspections' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-inspections">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
           </svg>
           <span>Inspections</span>
         </a>
+        <% } %>
+        <% if (hasPerm('branches.view')) { %>
         <a href="/branches" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'branches' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-branches">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
           </svg>
           <span>Branches</span>
         </a>
+        <% } %>
       </div>
     </div>
+    <% } %>
 
+    <% if (hasAnyPerm('bookings.view', 'customers.view', 'rentals')) { %>
     <div>
       <p class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Rentals</p>
       <div class="space-y-1">
+        <% if (hasAnyPerm('bookings.view', 'rentals')) { %>
         <a href="/bookings" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'bookings' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-bookings">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
           </svg>
           <span>Bookings</span>
         </a>
+        <% } %>
+        <% if (hasAnyPerm('customers.view', 'customers')) { %>
         <a href="/customers" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'customers' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-customers">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
           </svg>
           <span>Customers</span>
         </a>
+        <% } %>
       </div>
     </div>
+    <% } %>
 
+    <% if (hasAnyPerm('rates.view', 'fines.view', 'reports.view', 'finance')) { %>
     <div>
       <p class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Finance</p>
       <div class="space-y-1">
+        <% if (hasAnyPerm('rates.view', 'finance')) { %>
         <a href="/rates" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'rates' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-rates">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
           <span>Rate Tables</span>
         </a>
+        <% } %>
+        <% if (hasAnyPerm('fines.view', 'fines', 'finance')) { %>
         <a href="/fines" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'fines' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-fines">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
           </svg>
           <span>Fines</span>
         </a>
+        <% } %>
+        <% if (hasAnyPerm('reports.view', 'reports', 'finance')) { %>
         <a href="/reports" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'reports' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-reports">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
           </svg>
           <span>Reports</span>
         </a>
+        <% } %>
       </div>
     </div>
+    <% } %>
 
+    <% if (hasAnyPerm('users.view', 'roles.view', 'audit.view')) { %>
     <div>
       <p class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Admin</p>
       <div class="space-y-1">
+        <% if (hasPerm('users.view')) { %>
         <a href="/users" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'users' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-users">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
           </svg>
           <span>Users</span>
         </a>
+        <% } %>
+        <% if (hasPerm('roles.view')) { %>
         <a href="/roles" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'roles' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-roles">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
           </svg>
           <span>Roles</span>
         </a>
+        <% } %>
+        <% if (hasPerm('audit.view')) { %>
         <a href="/audit" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors <%= active === 'audit' ? 'bg-primary-600 text-white' : 'text-gray-300 hover:bg-sidebar-hover hover:text-white' %>" data-testid="nav-audit">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
           </svg>
           <span>Audit Log</span>
         </a>
+        <% } %>
       </div>
     </div>
+    <% } %>
   </nav>
 
   <div class="p-3 border-t border-gray-700/50">

@@ -34,7 +34,7 @@
 </head>
 <body class="font-sans bg-gray-50 text-gray-900 antialiased">
   <div class="flex h-screen overflow-hidden">
-    <%- include('sidebar', { active: typeof active !== 'undefined' ? active : '' }) %>
+    <%- include('sidebar', { active: typeof active !== 'undefined' ? active : '', userPermissions: typeof userPermissions !== 'undefined' ? userPermissions : ['*'] }) %>
     
     <div class="flex-1 flex flex-col overflow-hidden lg:ml-64">
       <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-4 lg:px-6 shrink-0">
@@ -58,10 +58,10 @@
             </svg>
           </button>
           <div class="flex items-center gap-3 pl-3 border-l border-gray-200">
-            <div class="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-white font-medium text-sm">A</div>
+            <div class="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-white font-medium text-sm"><%= typeof currentUser !== 'undefined' && currentUser.full_name ? currentUser.full_name.charAt(0).toUpperCase() : 'A' %></div>
             <div class="hidden md:block">
-              <p class="text-sm font-medium text-gray-900">Admin</p>
-              <p class="text-xs text-gray-500">System Administrator</p>
+              <p class="text-sm font-medium text-gray-900"><%= typeof currentUser !== 'undefined' ? currentUser.full_name || currentUser.email : 'Admin' %></p>
+              <p class="text-xs text-gray-500"><%= typeof currentUser !== 'undefined' && currentUser.role_name ? currentUser.role_name : 'User' %></p>
             </div>
           </div>
         </div>
