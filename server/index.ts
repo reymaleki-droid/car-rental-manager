@@ -2746,11 +2746,16 @@ app.get("/reports", authenticateToken, requirePermission('reports.view'), (req, 
   
   const topCarsByRevenue = db.prepare(`SELECT c.brand || ' ' || c.model as car_name, c.plate_number, COUNT(b.id) as booking_count, COALESCE(SUM(b.total_price), 0) as revenue FROM bookings b JOIN cars c ON b.car_id = c.id WHERE b.status IN ('ACTIVE', 'COMPLETED') GROUP BY b.car_id ORDER BY revenue DESC LIMIT 5`).all();
   
-  const topCarsByUtilization = db.prepare(`SELECT c.brand || ' ' || c.model as car_name, c.plate_number, COUNT(b.id) as booking_count, COALESCE(SUM(CAST((julianday(b.end_datetime) - julianday(b.start_datetime)) AS INTEGER)), 0) as booked_days FROM cars c LEFT JOIN bookings b ON b.car_id = c.id AND b.status IN ('ACTIVE', 'COMPLETED') GROUP BY c.id ORDER BY booked_days DESC LIMIT 5`).all();
+  const topCarsByUtilizationRaw = db.prepare(`SELECT c.brand || ' ' || c.model as car_name, c.plate_number, COUNT(b.id) as booking_count, COALESCE(SUM(julianday(MIN(b.end_datetime, datetime('now'))) - julianday(MAX(b.start_datetime, datetime('now', '-30 days')))), 0) as booked_days FROM cars c LEFT JOIN bookings b ON b.car_id = c.id AND b.status IN ('ACTIVE', 'COMPLETED') AND b.start_datetime <= datetime('now') AND b.end_datetime >= datetime('now', '-30 days') GROUP BY c.id ORDER BY booked_days DESC LIMIT 5`).all() as any[];
+  const topCarsByUtilization = topCarsByUtilizationRaw.map((car: any) => ({
+    ...car,
+    booked_days: Math.max(0, Math.round(car.booked_days || 0)),
+    utilization_percent: Math.min(100, Math.max(0, Math.round(((car.booked_days || 0) / 30) * 100)))
+  }));
   
   const finesStats = db.prepare(`SELECT COUNT(*) as total_fines, COALESCE(SUM(amount), 0) as total_amount, SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END) as pending_count, SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END) as paid_count FROM fines`).get();
   
-  const maintenanceStats = db.prepare(`SELECT COUNT(*) as total_records, COALESCE(SUM(cost), 0) as total_cost, SUM(CASE WHEN status = 'PLANNED' THEN 1 ELSE 0 END) as planned_count, SUM(CASE WHEN status = 'IN_WORKSHOP' THEN 1 ELSE 0 END) as in_workshop_count FROM maintenance`).get();
+  const maintenanceStats = db.prepare(`SELECT COUNT(*) as total_records, COALESCE(SUM(total_cost), 0) as total_cost, SUM(CASE WHEN status = 'PLANNED' THEN 1 ELSE 0 END) as planned_count, SUM(CASE WHEN status = 'IN_WORKSHOP' THEN 1 ELSE 0 END) as in_workshop_count FROM maintenance`).get();
   
   const fleetStats = db.prepare(`SELECT COUNT(*) as total_cars, SUM(CASE WHEN status = 'AVAILABLE' THEN 1 ELSE 0 END) as available_count, SUM(CASE WHEN status = 'BOOKED' THEN 1 ELSE 0 END) as booked_count, SUM(CASE WHEN status = 'WORKSHOP' THEN 1 ELSE 0 END) as workshop_count, SUM(CASE WHEN status = 'ACCIDENT' THEN 1 ELSE 0 END) as accident_count, SUM(CASE WHEN status = 'IDLE' THEN 1 ELSE 0 END) as idle_count FROM cars`).get();
   
