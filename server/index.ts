@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import Database from "better-sqlite3";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { PNG } from "pngjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -100,6 +101,10 @@ function runMigrations() {
   addColumnIfMissing('bookings', 'is_non_revenue', 'INTEGER', '0');
   addColumnIfMissing('bookings', 'non_revenue_reason', 'TEXT', 'NULL');
   addColumnIfMissing('bookings', 'contract_signed', 'INTEGER', '0');
+  addColumnIfMissing('bookings', 'signature_data', 'TEXT', 'NULL');
+  addColumnIfMissing('bookings', 'signed_at', 'TEXT', 'NULL');
+  addColumnIfMissing('bookings', 'signed_by', 'TEXT', 'NULL');
+  addColumnIfMissing('bookings', 'witnessed_by', 'TEXT', 'NULL');
   addColumnIfMissing('bookings', 'customer_signature', 'TEXT', 'NULL');
   addColumnIfMissing('bookings', 'notes', 'TEXT', 'NULL');
   addColumnIfMissing('bookings', 'internal_notes', 'TEXT', 'NULL');
@@ -1805,6 +1810,137 @@ app.post("/booking/:id/generate-contract", authenticateToken, requirePermission(
     res.redirect("/booking/" + req.params.id + "?success=Contract generated");
   } catch (error: any) {
     res.redirect("/booking/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/booking/:id/sign-contract", authenticateToken, requirePermission('bookings.edit'), (req, res) => {
+  try {
+    const { signature_data, signature_drawn } = req.body;
+    if (!signature_data) return res.redirect("/booking/" + req.params.id + "?error=Signature is required");
+    
+    // Validate signature was actually drawn (client-side flag)
+    if (signature_drawn !== 'true') {
+      return res.redirect("/booking/" + req.params.id + "?error=Please draw your signature on the canvas");
+    }
+    
+    // Validate signature data format
+    if (!signature_data.startsWith('data:image/png;base64,')) {
+      return res.redirect("/booking/" + req.params.id + "?error=Invalid signature format");
+    }
+    
+    // Validate signature is not a blank canvas (check data URL size)
+    const base64Data = signature_data.split(',')[1] || '';
+    if (base64Data.length < 3000) {
+      return res.redirect("/booking/" + req.params.id + "?error=Please draw your signature on the canvas");
+    }
+    
+    // Validate PNG and check for actual drawing content (non-transparent pixels)
+    try {
+      const buffer = Buffer.from(base64Data, 'base64');
+      
+      // PNG magic bytes: 89 50 4E 47 0D 0A 1A 0A
+      const pngMagic = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+      const headerValid = pngMagic.every((byte, i) => buffer[i] === byte);
+      if (!headerValid) {
+        return res.redirect("/booking/" + req.params.id + "?error=Invalid signature image format");
+      }
+      
+      // Parse PNG and count non-transparent pixels (alpha > 0)
+      const png = PNG.sync.read(buffer);
+      let inkedPixels = 0;
+      for (let i = 0; i < png.data.length; i += 4) {
+        const alpha = png.data[i + 3]; // Alpha channel
+        if (alpha > 0) {
+          inkedPixels++;
+        }
+      }
+      
+      // Require at least 100 non-transparent pixels (roughly a few strokes)
+      // Canvas is 450x150 = 67,500 pixels total
+      const minInkedPixels = 100;
+      if (inkedPixels < minInkedPixels) {
+        return res.redirect("/booking/" + req.params.id + "?error=Please draw a valid signature on the canvas");
+      }
+    } catch (pngErr) {
+      console.error("PNG validation error:", pngErr);
+      return res.redirect("/booking/" + req.params.id + "?error=Invalid signature data");
+    }
+    
+    const booking = db.prepare("SELECT b.*, c.full_name as customer_name FROM bookings b LEFT JOIN customers c ON b.customer_id = c.id WHERE b.id = ?").get(req.params.id) as any;
+    if (!booking) return res.redirect("/booking/" + req.params.id + "?error=Booking not found");
+    if (!booking.contract_html) return res.redirect("/booking/" + req.params.id + "?error=Generate contract first");
+    
+    const signedAt = new Date().toISOString();
+    // Use customer name from database, not client input
+    const signerName = booking.customer_name || 'Customer';
+    const witnessedBy = req.admin.full_name || req.admin.email;
+    
+    // Persist witnessed_by in the database
+    db.prepare("UPDATE bookings SET contract_signed = 1, signature_data = ?, signed_at = ?, signed_by = ?, witnessed_by = ? WHERE id = ?")
+      .run(signature_data, signedAt, signerName, witnessedBy, req.params.id);
+    
+    logAudit(req.admin.id, 'update', 'booking', parseInt(req.params.id), { contract_signed: 0 }, { contract_signed: 1, signed_at: signedAt, signed_by: signerName, witnessed_by: witnessedBy }, req);
+    res.redirect("/booking/" + req.params.id + "?success=Contract signed successfully");
+  } catch (error: any) {
+    res.redirect("/booking/" + req.params.id + "?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.get("/booking/:id/download-contract", authenticateToken, requirePermission('bookings.view'), (req, res) => {
+  try {
+    const booking = db.prepare(`
+      SELECT b.*, c.full_name as customer_name, c.phone as customer_phone, c.email as customer_email,
+             c.license_number, c.license_country,
+             car.brand, car.model, car.plate_number, car.category,
+             br.name as branch_name
+      FROM bookings b
+      LEFT JOIN customers c ON b.customer_id = c.id
+      LEFT JOIN cars car ON b.car_id = car.id
+      LEFT JOIN branches br ON b.branch_id = br.id
+      WHERE b.id = ?
+    `).get(req.params.id) as any;
+    
+    if (!booking || !booking.contract_html) {
+      return res.status(404).send("Contract not found");
+    }
+    
+    const signatureSection = booking.signature_data ? `
+      <div style="margin-top: 40px; padding: 20px; border-top: 2px solid #e5e7eb;">
+        <h3 style="margin: 0 0 15px 0; color: #1f2937;">Customer Signature</h3>
+        <img src="${booking.signature_data}" alt="Customer Signature" style="max-width: 300px; height: auto; border: 1px solid #e5e7eb;"/>
+        <p style="margin: 10px 0 0 0; font-size: 12px; color: #6b7280;">
+          Signed by: ${booking.signed_by || 'Customer'}<br/>
+          Date: ${new Date(booking.signed_at).toLocaleString()}${booking.witnessed_by ? `<br/>Witnessed by: ${booking.witnessed_by}` : ''}
+        </p>
+      </div>
+    ` : '';
+    
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Rental Contract #${booking.id}</title>
+        <style>
+          body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; margin: 0; color: #1f2937; }
+          @media print { body { padding: 20px; } }
+        </style>
+      </head>
+      <body>
+        ${booking.contract_html}
+        ${signatureSection}
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; font-size: 11px; color: #9ca3af; text-align: center;">
+          Generated on ${new Date().toLocaleString()} | Contract ID: ${booking.id}
+        </div>
+      </body>
+      </html>
+    `;
+    
+    res.setHeader('Content-Type', 'text/html');
+    res.setHeader('Content-Disposition', `inline; filename="contract-${booking.id}.html"`);
+    res.send(htmlContent);
+  } catch (error: any) {
+    res.status(500).send("Error generating contract: " + error.message);
   }
 });
 

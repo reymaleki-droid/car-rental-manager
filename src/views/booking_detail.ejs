@@ -211,12 +211,64 @@
 <% if (booking.contract_html) { %>
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
   <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
-    <h2 class="text-lg font-semibold text-gray-900">Contract</h2>
-    <button onclick="printContract()" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Print</button>
+    <div class="flex items-center gap-3">
+      <h2 class="text-lg font-semibold text-gray-900">Contract</h2>
+      <% if (booking.contract_signed) { %>
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+          Signed
+        </span>
+      <% } else { %>
+        <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Pending Signature</span>
+      <% } %>
+    </div>
+    <div class="flex items-center gap-2">
+      <% if (!booking.contract_signed) { %>
+        <button onclick="showSignatureModal()" class="px-3 py-1.5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700" data-testid="button-sign-contract">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+          </svg>
+          Sign Contract
+        </button>
+      <% } %>
+      <a href="/booking/<%= booking.id %>/download-contract" target="_blank" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-download-contract">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        Download
+      </a>
+      <button onclick="printContract()" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-print-contract">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+        </svg>
+        Print
+      </button>
+    </div>
   </div>
   <div class="p-5" id="contractContent">
     <%- booking.contract_html %>
   </div>
+  <% if (booking.contract_signed && booking.signature_data) { %>
+    <div class="px-5 py-4 border-t border-gray-200 bg-gray-50">
+      <div class="flex items-start gap-6">
+        <div>
+          <p class="text-sm font-medium text-gray-700 mb-2">Customer Signature</p>
+          <div class="bg-white border border-gray-200 rounded-lg p-2">
+            <img src="<%= booking.signature_data %>" alt="Customer Signature" class="max-h-20" data-testid="img-signature"/>
+          </div>
+        </div>
+        <div class="text-sm text-gray-600 space-y-1">
+          <p><strong>Signed by:</strong> <%= booking.signed_by || 'Customer' %></p>
+          <p><strong>Date:</strong> <%= new Date(booking.signed_at).toLocaleString() %></p>
+          <% if (booking.witnessed_by) { %>
+            <p><strong>Witnessed by:</strong> <%= booking.witnessed_by %></p>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  <% } %>
 </div>
 <% } else { %>
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -231,6 +283,46 @@
   </div>
 </div>
 <% } %>
+
+<div id="signatureModal" class="fixed inset-0 bg-black/50 z-50 items-center justify-center hidden">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-900">Sign Contract</h3>
+      <button onclick="hideSignatureModal()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <form method="POST" action="/booking/<%= booking.id %>/sign-contract" id="signatureForm">
+      <div class="p-6">
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Customer Name</label>
+          <div class="px-3 py-2 text-sm bg-gray-100 border border-gray-200 rounded-lg text-gray-900" data-testid="text-signer-name">
+            <%= typeof booking !== 'undefined' ? (booking.customer_name || 'Customer') : 'Customer' %>
+          </div>
+          <p class="mt-1 text-xs text-gray-500">Customer signature will be recorded and timestamped</p>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Draw Signature Below</label>
+          <div class="relative border-2 border-dashed border-gray-300 rounded-lg bg-gray-50">
+            <canvas id="signatureCanvas" width="450" height="150" class="w-full rounded-lg cursor-crosshair" data-testid="canvas-signature"></canvas>
+            <button type="button" onclick="clearSignature()" class="absolute top-2 right-2 p-1.5 text-xs text-gray-500 bg-white border border-gray-200 rounded hover:bg-gray-100">
+              Clear
+            </button>
+          </div>
+          <p class="mt-1 text-xs text-gray-500">Use your mouse or finger to sign</p>
+        </div>
+        <input type="hidden" name="signature_data" id="signatureData">
+        <input type="hidden" name="signature_drawn" id="signatureDrawn" value="false">
+      </div>
+      <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
+        <button type="button" onclick="hideSignatureModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+        <button type="submit" onclick="saveSignature()" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700" data-testid="button-submit-signature">Confirm Signature</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <div id="damageModal" class="fixed inset-0 bg-black/50 z-50 items-center justify-center hidden">
   <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
@@ -295,6 +387,105 @@
     printWindow.document.write('<html><head><title>Contract</title><style>body{font-family:Arial,sans-serif;padding:40px;}</style></head><body>' + content + '</body></html>');
     printWindow.document.close();
     printWindow.print();
+  }
+
+  let signatureCanvas, signatureCtx, isDrawing = false, hasDrawn = false;
+
+  function initSignatureCanvas() {
+    signatureCanvas = document.getElementById('signatureCanvas');
+    if (!signatureCanvas) return;
+    signatureCtx = signatureCanvas.getContext('2d');
+    signatureCtx.strokeStyle = '#1f2937';
+    signatureCtx.lineWidth = 2;
+    signatureCtx.lineCap = 'round';
+    signatureCtx.lineJoin = 'round';
+    hasDrawn = false;
+    document.getElementById('signatureDrawn').value = 'false';
+
+    signatureCanvas.addEventListener('mousedown', startDrawing);
+    signatureCanvas.addEventListener('mousemove', draw);
+    signatureCanvas.addEventListener('mouseup', stopDrawing);
+    signatureCanvas.addEventListener('mouseout', stopDrawing);
+    signatureCanvas.addEventListener('touchstart', handleTouch);
+    signatureCanvas.addEventListener('touchmove', handleTouchMove);
+    signatureCanvas.addEventListener('touchend', stopDrawing);
+  }
+
+  function getCanvasCoords(e) {
+    const rect = signatureCanvas.getBoundingClientRect();
+    const scaleX = signatureCanvas.width / rect.width;
+    const scaleY = signatureCanvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  }
+
+  function startDrawing(e) {
+    isDrawing = true;
+    const coords = getCanvasCoords(e);
+    signatureCtx.beginPath();
+    signatureCtx.moveTo(coords.x, coords.y);
+  }
+
+  function draw(e) {
+    if (!isDrawing) return;
+    const coords = getCanvasCoords(e);
+    signatureCtx.lineTo(coords.x, coords.y);
+    signatureCtx.stroke();
+    hasDrawn = true;
+    document.getElementById('signatureDrawn').value = 'true';
+  }
+
+  function stopDrawing() {
+    isDrawing = false;
+  }
+
+  function handleTouch(e) {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const mouseEvent = new MouseEvent('mousedown', {
+      clientX: touch.clientX,
+      clientY: touch.clientY
+    });
+    signatureCanvas.dispatchEvent(mouseEvent);
+  }
+
+  function handleTouchMove(e) {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const mouseEvent = new MouseEvent('mousemove', {
+      clientX: touch.clientX,
+      clientY: touch.clientY
+    });
+    signatureCanvas.dispatchEvent(mouseEvent);
+  }
+
+  function clearSignature() {
+    if (signatureCtx) {
+      signatureCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+      hasDrawn = false;
+      document.getElementById('signatureDrawn').value = 'false';
+    }
+  }
+
+  function saveSignature() {
+    if (signatureCanvas) {
+      const dataUrl = signatureCanvas.toDataURL('image/png');
+      document.getElementById('signatureData').value = dataUrl;
+    }
+  }
+
+  function showSignatureModal() {
+    document.getElementById('signatureModal').classList.remove('hidden');
+    document.getElementById('signatureModal').classList.add('flex');
+    setTimeout(initSignatureCanvas, 100);
+  }
+
+  function hideSignatureModal() {
+    document.getElementById('signatureModal').classList.add('hidden');
+    document.getElementById('signatureModal').classList.remove('flex');
+    clearSignature();
   }
 </script>
 
