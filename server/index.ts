@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import cookieParser from "cookie-parser";
 import { fileURLToPath } from "url";
+import fs from "fs";
 import Database from "better-sqlite3";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -9,6 +10,36 @@ import { PNG } from "pngjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load translations
+const localesPath = path.join(__dirname, "..", "src", "locales");
+const defaultLocale = 'en';
+const translations: Record<string, any> = {};
+
+try {
+  const enPath = path.join(localesPath, "en.json");
+  const arPath = path.join(localesPath, "ar.json");
+  if (fs.existsSync(enPath)) translations.en = JSON.parse(fs.readFileSync(enPath, 'utf-8'));
+  if (fs.existsSync(arPath)) translations.ar = JSON.parse(fs.readFileSync(arPath, 'utf-8'));
+} catch (err) {
+  console.log("Translations not loaded:", err);
+  translations.en = {};
+}
+
+function t(key: string, locale: string = defaultLocale): string {
+  const keys = key.split('.');
+  let value: any = translations[locale] || translations[defaultLocale] || {};
+  
+  for (const k of keys) {
+    if (value && typeof value === 'object' && k in value) {
+      value = value[k];
+    } else {
+      return key;
+    }
+  }
+  
+  return typeof value === 'string' ? value : key;
+}
 
 const app = express();
 const PORT = parseInt(process.env.PORT || "5000", 10);
@@ -830,6 +861,29 @@ function initializeDatabase() {
       FOREIGN KEY (car_id) REFERENCES cars(id),
       FOREIGN KEY (geofence_id) REFERENCES geofences(id)
     );
+
+    CREATE TABLE IF NOT EXISTS internal_uses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      car_id INTEGER NOT NULL,
+      branch_id INTEGER REFERENCES branches(id),
+      use_type TEXT NOT NULL,
+      purpose TEXT,
+      authorized_by INTEGER REFERENCES admins(id),
+      driver_name TEXT,
+      driver_phone TEXT,
+      start_datetime DATETIME NOT NULL,
+      end_datetime DATETIME,
+      planned_end_datetime DATETIME,
+      start_odometer INTEGER,
+      end_odometer INTEGER,
+      fuel_provided REAL DEFAULT 0,
+      notes TEXT,
+      status TEXT DEFAULT 'ACTIVE',
+      created_by INTEGER REFERENCES admins(id),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (car_id) REFERENCES cars(id)
+    );
   `);
 
   // Seed default roles
@@ -1135,10 +1189,43 @@ initializeDatabase();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "..", "src", "views"));
 
+// Make translation function available to all EJS templates
+app.locals.supportedLocales = ['en', 'ar'];
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, "..", "src", "public")));
+
+// Locale selection middleware - uses ?lang query param, lang cookie, or Accept-Language header
+// Must be after cookieParser()
+app.use((req: any, res: any, next: any) => {
+  // Priority: 1) Query param, 2) Cookie, 3) Accept-Language header, 4) Default
+  let locale = defaultLocale;
+  
+  if (req.query.lang && app.locals.supportedLocales.includes(req.query.lang)) {
+    locale = req.query.lang;
+    // Set cookie to remember preference
+    res.cookie('locale', locale, { maxAge: 365 * 24 * 60 * 60 * 1000, httpOnly: true });
+  } else if (req.cookies && req.cookies.locale && app.locals.supportedLocales.includes(req.cookies.locale)) {
+    locale = req.cookies.locale;
+  } else if (req.headers['accept-language']) {
+    const acceptLang = req.headers['accept-language'].split(',')[0].split('-')[0];
+    if (app.locals.supportedLocales.includes(acceptLang)) {
+      locale = acceptLang;
+    }
+  }
+  
+  // Set locale in request and response locals for templates
+  req.locale = locale;
+  res.locals.currentLocale = locale;
+  res.locals.isRTL = locale === 'ar';
+  
+  // Create a locale-bound translation function for this request
+  res.locals.t = (key: string) => t(key, locale);
+  
+  next();
+});
 
 const CAR_STATUSES = ['AVAILABLE', 'BOOKED', 'WORKSHOP', 'ACCIDENT', 'IDLE'];
 const BOOKING_STATUSES = ['PENDING', 'CONFIRMED', 'ACTIVE', 'COMPLETED', 'CANCELLED', 'OVERDUE'];
@@ -2794,6 +2881,177 @@ app.get("/api/bookings/calculate-price", authenticateToken, requireAPIPermission
   });
 });
 
+// Internal Uses Management (Non-Revenue Tracking)
+app.get("/internal-uses", authenticateToken, requirePermission('fleet.view'), (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const search = req.query.search as string || '';
+  const status = req.query.status as string || '';
+  const use_type = req.query.use_type as string || '';
+  const sort = (['id', 'start_datetime', 'use_type', 'status'] as string[]).includes(req.query.sort as string) ? req.query.sort as string : 'start_datetime';
+  const dir = req.query.dir === 'asc' ? 'ASC' : 'DESC';
+
+  let where = "1=1";
+  const params: any[] = [];
+  
+  if (search) {
+    where += " AND (c.brand || ' ' || c.model LIKE ? OR c.plate_number LIKE ? OR i.driver_name LIKE ? OR i.purpose LIKE ?)";
+    const s = `%${search}%`;
+    params.push(s, s, s, s);
+  }
+  if (status) {
+    where += " AND i.status = ?";
+    params.push(status);
+  }
+  if (use_type) {
+    where += " AND i.use_type = ?";
+    params.push(use_type);
+  }
+
+  const countQuery = `SELECT COUNT(*) as count FROM internal_uses i LEFT JOIN cars c ON i.car_id = c.id WHERE ${where}`;
+  const total = (db.prepare(countQuery).get(...params) as any).count;
+  const totalPages = Math.ceil(total / limit);
+
+  const dataQuery = `SELECT i.*, c.brand as car_brand, c.model as car_model, c.plate_number, b.name as branch_name, a.full_name as authorized_by_name
+    FROM internal_uses i
+    LEFT JOIN cars c ON i.car_id = c.id
+    LEFT JOIN branches b ON i.branch_id = b.id
+    LEFT JOIN admins a ON i.authorized_by = a.id
+    WHERE ${where}
+    ORDER BY i.${sort} ${dir}
+    LIMIT ? OFFSET ?`;
+  const uses = db.prepare(dataQuery).all(...params, limit, offset);
+
+  // Stats
+  const staffCount = (db.prepare("SELECT COUNT(*) as count FROM internal_uses WHERE use_type = 'STAFF'").get() as any).count;
+  const transferCount = (db.prepare("SELECT COUNT(*) as count FROM internal_uses WHERE use_type = 'TRANSFER'").get() as any).count;
+  const testDriveCount = (db.prepare("SELECT COUNT(*) as count FROM internal_uses WHERE use_type = 'TEST_DRIVE'").get() as any).count;
+  const activeCount = (db.prepare("SELECT COUNT(*) as count FROM internal_uses WHERE status = 'ACTIVE'").get() as any).count;
+
+  res.render("internal_uses_list", {
+    admin: req.admin,
+    userPermissions: req.userPermissions,
+    active: 'internal-uses',
+    uses,
+    page,
+    limit,
+    total,
+    totalPages,
+    search,
+    status,
+    use_type,
+    sort,
+    dir,
+    stats: { staff: staffCount, transfers: transferCount, test_drives: testDriveCount, active: activeCount },
+    success: req.query.success,
+    error: req.query.error
+  });
+});
+
+app.get("/internal-uses/new", authenticateToken, requirePermission('fleet.create'), (req, res) => {
+  const cars = db.prepare("SELECT id, brand, model, plate_number, status FROM cars WHERE is_active = 1 ORDER BY brand, model").all();
+  const branches = db.prepare("SELECT id, name, city FROM branches ORDER BY name").all();
+  res.render("internal_use_form", {
+    admin: req.admin,
+    userPermissions: req.userPermissions,
+    active: 'internal-uses',
+    use: null,
+    cars,
+    branches
+  });
+});
+
+app.post("/internal-uses", authenticateToken, requirePermission('fleet.create'), (req, res) => {
+  try {
+    const { car_id, branch_id, use_type, purpose, driver_name, driver_phone, start_datetime, planned_end_datetime, start_odometer, fuel_provided, notes } = req.body;
+    
+    const result = db.prepare(`INSERT INTO internal_uses (car_id, branch_id, use_type, purpose, driver_name, driver_phone, start_datetime, planned_end_datetime, start_odometer, fuel_provided, notes, authorized_by, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      car_id, branch_id || null, use_type, purpose || null, driver_name || null, driver_phone || null, start_datetime, planned_end_datetime || null, start_odometer || null, fuel_provided || 0, notes || null, req.admin.id, req.admin.id
+    );
+    
+    // Update car status to indicate it's in use
+    db.prepare("UPDATE cars SET status = 'INTERNAL' WHERE id = ?").run(car_id);
+    
+    logAudit(req.admin.id, 'create', 'internal_use', result.lastInsertRowid as number, null, req.body, req);
+    res.redirect("/internal-uses?success=Internal use created");
+  } catch (error: any) {
+    res.redirect("/internal-uses/new?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.get("/internal-uses/:id/edit", authenticateToken, requirePermission('fleet.edit'), (req, res) => {
+  const use = db.prepare("SELECT * FROM internal_uses WHERE id = ?").get(req.params.id);
+  if (!use) return res.redirect("/internal-uses?error=Record not found");
+  
+  const cars = db.prepare("SELECT id, brand, model, plate_number, status FROM cars WHERE is_active = 1 ORDER BY brand, model").all();
+  const branches = db.prepare("SELECT id, name, city FROM branches ORDER BY name").all();
+  res.render("internal_use_form", {
+    admin: req.admin,
+    userPermissions: req.userPermissions,
+    active: 'internal-uses',
+    use,
+    cars,
+    branches
+  });
+});
+
+app.post("/internal-uses/:id", authenticateToken, requirePermission('fleet.edit'), (req, res) => {
+  try {
+    const oldUse = db.prepare("SELECT * FROM internal_uses WHERE id = ?").get(req.params.id) as any;
+    const { car_id, branch_id, use_type, purpose, driver_name, driver_phone, start_datetime, planned_end_datetime, end_datetime, start_odometer, end_odometer, fuel_provided, notes } = req.body;
+    
+    db.prepare(`UPDATE internal_uses SET car_id = ?, branch_id = ?, use_type = ?, purpose = ?, driver_name = ?, driver_phone = ?, start_datetime = ?, planned_end_datetime = ?, end_datetime = ?, start_odometer = ?, end_odometer = ?, fuel_provided = ?, notes = ?, updated_at = datetime('now') WHERE id = ?`).run(
+      car_id, branch_id || null, use_type, purpose || null, driver_name || null, driver_phone || null, start_datetime, planned_end_datetime || null, end_datetime || null, start_odometer || null, end_odometer || null, fuel_provided || 0, notes || null, req.params.id
+    );
+    
+    // Update car odometer if end_odometer provided
+    if (end_odometer && parseInt(end_odometer) > 0) {
+      db.prepare("UPDATE cars SET current_odometer = ?, last_odometer_update = datetime('now') WHERE id = ?").run(end_odometer, car_id);
+    }
+    
+    logAudit(req.admin.id, 'update', 'internal_use', parseInt(req.params.id), oldUse, req.body, req);
+    res.redirect("/internal-uses?success=Record updated");
+  } catch (error: any) {
+    res.redirect("/internal-uses/" + req.params.id + "/edit?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/internal-uses/:id/complete", authenticateToken, requirePermission('fleet.edit'), (req, res) => {
+  try {
+    const use = db.prepare("SELECT * FROM internal_uses WHERE id = ?").get(req.params.id) as any;
+    if (!use) return res.redirect("/internal-uses?error=Record not found");
+    
+    db.prepare("UPDATE internal_uses SET status = 'COMPLETED', end_datetime = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(req.params.id);
+    
+    // Return car to AVAILABLE status
+    db.prepare("UPDATE cars SET status = 'AVAILABLE' WHERE id = ?").run(use.car_id);
+    
+    logAudit(req.admin.id, 'complete', 'internal_use', parseInt(req.params.id), { status: 'ACTIVE' }, { status: 'COMPLETED' }, req);
+    res.redirect("/internal-uses?success=Internal use completed, vehicle returned");
+  } catch (error: any) {
+    res.redirect("/internal-uses?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/internal-uses/:id/delete", authenticateToken, requirePermission('fleet.delete'), (req, res) => {
+  try {
+    const use = db.prepare("SELECT * FROM internal_uses WHERE id = ?").get(req.params.id) as any;
+    if (!use) return res.redirect("/internal-uses?error=Record not found");
+    
+    // If was active, return car to AVAILABLE
+    if (use.status === 'ACTIVE') {
+      db.prepare("UPDATE cars SET status = 'AVAILABLE' WHERE id = ?").run(use.car_id);
+    }
+    
+    db.prepare("DELETE FROM internal_uses WHERE id = ?").run(req.params.id);
+    logAudit(req.admin.id, 'delete', 'internal_use', parseInt(req.params.id), use, null, req);
+    res.redirect("/internal-uses?success=Record deleted");
+  } catch (error: any) {
+    res.redirect("/internal-uses?error=" + encodeURIComponent(error.message));
+  }
+});
+
 // Users Management
 app.get("/users", authenticateToken, requirePermission('users.view'), (req, res) => {
   const page = Math.max(1, parseInt(req.query.page as string) || 1);
@@ -3046,6 +3304,377 @@ app.get("/reports", authenticateToken, requirePermission('reports.view'), (req, 
 
   res.render("reports_overview", { active: 'reports', title: 'Reports', totalRevenue30Days, revenueByBranch, topCarsByRevenue, topCarsByUtilization, finesStats, maintenanceStats, fleetStats, bookingsByStatus, monthlyRevenue });
 });
+
+// =============================================
+// MOBILE API ENDPOINTS (REST API for mobile apps)
+// =============================================
+
+// API Authentication - Get JWT token
+app.post("/api/v1/auth/login", (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required" });
+  }
+  
+  const admin = db.prepare("SELECT a.*, r.name as role_name, r.permissions FROM admins a LEFT JOIN roles r ON a.role_id = r.id WHERE a.email = ?").get(email) as any;
+  if (!admin || !bcrypt.compareSync(password, admin.password)) {
+    return res.status(401).json({ error: "Invalid credentials" });
+  }
+  if (!admin.is_active) {
+    return res.status(403).json({ error: "Account is disabled" });
+  }
+  
+  const token = jwt.sign(
+    { id: admin.id, email: admin.email, role_id: admin.role_id, role_name: admin.role_name, permissions: admin.permissions },
+    JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+  
+  db.prepare("UPDATE admins SET last_login = datetime('now') WHERE id = ?").run(admin.id);
+  
+  res.json({
+    token,
+    user: {
+      id: admin.id,
+      email: admin.email,
+      full_name: admin.full_name,
+      role: admin.role_name,
+      branch_id: admin.branch_id
+    }
+  });
+});
+
+// API Auth middleware for mobile
+function authenticateAPIToken(req: any, res: any, next: any) {
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.split(" ")[1];
+  
+  if (!token) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
+    const admin = db.prepare("SELECT a.*, r.permissions FROM admins a LEFT JOIN roles r ON a.role_id = r.id WHERE a.id = ?").get(decoded.id) as any;
+    if (!admin || !admin.is_active) {
+      return res.status(401).json({ error: "Invalid or expired token" });
+    }
+    req.admin = admin;
+    req.userPermissions = admin.permissions ? JSON.parse(admin.permissions) : [];
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: "Invalid token" });
+  }
+}
+
+// Get current user info
+app.get("/api/v1/auth/me", authenticateAPIToken, (req, res) => {
+  const admin = req.admin;
+  res.json({
+    id: admin.id,
+    email: admin.email,
+    full_name: admin.full_name,
+    role_id: admin.role_id,
+    branch_id: admin.branch_id,
+    permissions: req.userPermissions
+  });
+});
+
+// Cars API
+app.get("/api/v1/cars", authenticateAPIToken, (req, res) => {
+  const { status, category, branch_id, limit = 50, offset = 0, search } = req.query;
+  let where = "c.is_active = 1";
+  const params: any[] = [];
+  
+  if (status) { where += " AND c.status = ?"; params.push(status); }
+  if (category) { where += " AND c.category = ?"; params.push(category); }
+  if (branch_id) { where += " AND c.branch_id = ?"; params.push(branch_id); }
+  if (search) {
+    where += " AND (c.brand LIKE ? OR c.model LIKE ? OR c.plate_number LIKE ?)";
+    const s = `%${search}%`;
+    params.push(s, s, s);
+  }
+  
+  const total = (db.prepare(`SELECT COUNT(*) as count FROM cars c WHERE ${where}`).get(...params) as any).count;
+  const cars = db.prepare(`SELECT c.*, b.name as branch_name FROM cars c LEFT JOIN branches b ON c.branch_id = b.id WHERE ${where} ORDER BY c.brand, c.model LIMIT ? OFFSET ?`).all(...params, parseInt(limit as string), parseInt(offset as string));
+  
+  res.json({ total, limit: parseInt(limit as string), offset: parseInt(offset as string), data: cars });
+});
+
+app.get("/api/v1/cars/:id", authenticateAPIToken, (req, res) => {
+  const car = db.prepare(`SELECT c.*, b.name as branch_name FROM cars c LEFT JOIN branches b ON c.branch_id = b.id WHERE c.id = ?`).get(req.params.id);
+  if (!car) return res.status(404).json({ error: "Car not found" });
+  res.json(car);
+});
+
+app.get("/api/v1/cars/:id/availability", authenticateAPIToken, (req, res) => {
+  const { start_date, end_date } = req.query;
+  if (!start_date || !end_date) {
+    return res.status(400).json({ error: "start_date and end_date are required" });
+  }
+  
+  const car = db.prepare("SELECT id, status FROM cars WHERE id = ?").get(req.params.id) as any;
+  if (!car) return res.status(404).json({ error: "Car not found" });
+  
+  const conflicts = db.prepare(`SELECT id, start_datetime, end_datetime, status FROM bookings 
+    WHERE car_id = ? AND status IN ('CONFIRMED', 'ACTIVE') 
+    AND start_datetime < ? AND end_datetime > ?`).all(req.params.id, end_date, start_date);
+  
+  res.json({
+    car_id: car.id,
+    current_status: car.status,
+    available: car.status === 'AVAILABLE' && conflicts.length === 0,
+    conflicts
+  });
+});
+
+// Customers API
+app.get("/api/v1/customers", authenticateAPIToken, (req, res) => {
+  const { search, limit = 50, offset = 0 } = req.query;
+  let where = "1=1";
+  const params: any[] = [];
+  
+  if (search) {
+    where += " AND (full_name LIKE ? OR email LIKE ? OR phone LIKE ? OR license_number LIKE ?)";
+    const s = `%${search}%`;
+    params.push(s, s, s, s);
+  }
+  
+  const total = (db.prepare(`SELECT COUNT(*) as count FROM customers WHERE ${where}`).get(...params) as any).count;
+  const customers = db.prepare(`SELECT * FROM customers WHERE ${where} ORDER BY full_name LIMIT ? OFFSET ?`).all(...params, parseInt(limit as string), parseInt(offset as string));
+  
+  res.json({ total, limit: parseInt(limit as string), offset: parseInt(offset as string), data: customers });
+});
+
+app.get("/api/v1/customers/:id", authenticateAPIToken, (req, res) => {
+  const customer = db.prepare("SELECT * FROM customers WHERE id = ?").get(req.params.id);
+  if (!customer) return res.status(404).json({ error: "Customer not found" });
+  res.json(customer);
+});
+
+app.get("/api/v1/customers/:id/bookings", authenticateAPIToken, (req, res) => {
+  const bookings = db.prepare(`SELECT b.*, c.brand as car_brand, c.model as car_model, c.plate_number 
+    FROM bookings b LEFT JOIN cars c ON b.car_id = c.id 
+    WHERE b.customer_id = ? ORDER BY b.start_datetime DESC`).all(req.params.id);
+  res.json(bookings);
+});
+
+// Bookings API
+app.get("/api/v1/bookings", authenticateAPIToken, (req, res) => {
+  const { status, customer_id, car_id, branch_id, limit = 50, offset = 0 } = req.query;
+  let where = "1=1";
+  const params: any[] = [];
+  
+  if (status) { where += " AND b.status = ?"; params.push(status); }
+  if (customer_id) { where += " AND b.customer_id = ?"; params.push(customer_id); }
+  if (car_id) { where += " AND b.car_id = ?"; params.push(car_id); }
+  if (branch_id) { where += " AND b.branch_id = ?"; params.push(branch_id); }
+  
+  const total = (db.prepare(`SELECT COUNT(*) as count FROM bookings b WHERE ${where}`).get(...params) as any).count;
+  const bookings = db.prepare(`SELECT b.*, cu.full_name as customer_name, cu.phone as customer_phone, c.brand as car_brand, c.model as car_model, c.plate_number 
+    FROM bookings b 
+    LEFT JOIN customers cu ON b.customer_id = cu.id 
+    LEFT JOIN cars c ON b.car_id = c.id 
+    WHERE ${where} ORDER BY b.start_datetime DESC LIMIT ? OFFSET ?`).all(...params, parseInt(limit as string), parseInt(offset as string));
+  
+  res.json({ total, limit: parseInt(limit as string), offset: parseInt(offset as string), data: bookings });
+});
+
+app.get("/api/v1/bookings/:id", authenticateAPIToken, (req, res) => {
+  const booking = db.prepare(`SELECT b.*, cu.full_name as customer_name, cu.phone as customer_phone, cu.email as customer_email, cu.license_number, c.brand as car_brand, c.model as car_model, c.plate_number, c.category, br.name as branch_name 
+    FROM bookings b 
+    LEFT JOIN customers cu ON b.customer_id = cu.id 
+    LEFT JOIN cars c ON b.car_id = c.id 
+    LEFT JOIN branches br ON b.branch_id = br.id 
+    WHERE b.id = ?`).get(req.params.id);
+  if (!booking) return res.status(404).json({ error: "Booking not found" });
+  res.json(booking);
+});
+
+app.post("/api/v1/bookings", authenticateAPIToken, (req, res) => {
+  try {
+    const { customer_id, car_id, branch_id, start_datetime, end_datetime, total_price, deposit_amount, notes } = req.body;
+    
+    if (!customer_id || !car_id || !start_datetime || !end_datetime || !total_price) {
+      return res.status(400).json({ error: "customer_id, car_id, start_datetime, end_datetime, and total_price are required" });
+    }
+    
+    // Check for overlapping bookings
+    const conflicts = db.prepare(`SELECT id FROM bookings WHERE car_id = ? AND status IN ('CONFIRMED', 'ACTIVE') AND start_datetime < ? AND end_datetime > ?`).all(car_id, end_datetime, start_datetime);
+    if (conflicts.length > 0) {
+      return res.status(409).json({ error: "Car is not available for the selected dates", conflicts });
+    }
+    
+    const result = db.prepare(`INSERT INTO bookings (customer_id, car_id, branch_id, start_datetime, end_datetime, total_price, deposit_amount, notes, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)`).run(
+      customer_id, car_id, branch_id || null, start_datetime, end_datetime, total_price, deposit_amount || 0, notes || null, req.admin.id
+    );
+    
+    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(result.lastInsertRowid);
+    logAudit(req.admin.id, 'create', 'booking', result.lastInsertRowid as number, null, booking, req);
+    
+    res.status(201).json(booking);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.patch("/api/v1/bookings/:id/status", authenticateAPIToken, (req, res) => {
+  try {
+    const { status } = req.body;
+    const validStatuses = ['PENDING', 'CONFIRMED', 'ACTIVE', 'COMPLETED', 'CANCELLED'];
+    if (!status || !validStatuses.includes(status)) {
+      return res.status(400).json({ error: "Valid status is required", valid_statuses: validStatuses });
+    }
+    
+    const oldBooking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(req.params.id) as any;
+    if (!oldBooking) return res.status(404).json({ error: "Booking not found" });
+    
+    db.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now'), updated_by = ? WHERE id = ?").run(status, req.admin.id, req.params.id);
+    
+    // Update car status based on booking status
+    if (status === 'ACTIVE') {
+      db.prepare("UPDATE cars SET status = 'BOOKED' WHERE id = ?").run(oldBooking.car_id);
+    } else if (status === 'COMPLETED' || status === 'CANCELLED') {
+      db.prepare("UPDATE cars SET status = 'AVAILABLE' WHERE id = ?").run(oldBooking.car_id);
+    }
+    
+    const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(req.params.id);
+    logAudit(req.admin.id, 'status_change', 'booking', parseInt(req.params.id), { status: oldBooking.status }, { status }, req);
+    
+    res.json(booking);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Rates API
+app.get("/api/v1/rates", authenticateAPIToken, (req, res) => {
+  const { category, season, channel, active_only = 'true' } = req.query;
+  let where = active_only === 'true' ? "is_active = 1" : "1=1";
+  const params: any[] = [];
+  
+  if (category) { where += " AND car_category = ?"; params.push(category); }
+  if (season) { where += " AND season = ?"; params.push(season); }
+  if (channel) { where += " AND sales_channel = ?"; params.push(channel); }
+  
+  const rates = db.prepare(`SELECT * FROM rate_tables WHERE ${where} ORDER BY car_category, season, min_days`).all(...params);
+  res.json(rates);
+});
+
+app.get("/api/v1/rates/calculate", authenticateAPIToken, (req, res) => {
+  const { category, days, season = 'REGULAR', channel = 'WALK_IN' } = req.query;
+  
+  if (!category || !days) {
+    return res.status(400).json({ error: "category and days are required" });
+  }
+  
+  const rate = db.prepare(`SELECT * FROM rate_tables WHERE car_category = ? AND season = ? AND sales_channel = ? AND min_days <= ? AND is_active = 1 ORDER BY min_days DESC LIMIT 1`).get(category, season, channel, parseInt(days as string)) as any;
+  
+  if (!rate) {
+    return res.status(404).json({ error: "No matching rate found" });
+  }
+  
+  const effectiveDaily = rate.daily_rate * (1 - rate.discount_percent / 100);
+  res.json({
+    rate_id: rate.id,
+    category: rate.car_category,
+    season: rate.season,
+    channel: rate.sales_channel,
+    days: parseInt(days as string),
+    daily_rate: rate.daily_rate,
+    discount_percent: rate.discount_percent,
+    effective_daily_rate: effectiveDaily,
+    total: effectiveDaily * parseInt(days as string)
+  });
+});
+
+// Branches API
+app.get("/api/v1/branches", authenticateAPIToken, (req, res) => {
+  const branches = db.prepare("SELECT * FROM branches ORDER BY name").all();
+  res.json(branches);
+});
+
+// Dashboard stats API
+app.get("/api/v1/dashboard/stats", authenticateAPIToken, (req, res) => {
+  const totalCars = (db.prepare("SELECT COUNT(*) as count FROM cars WHERE is_active = 1").get() as any).count;
+  const availableCars = (db.prepare("SELECT COUNT(*) as count FROM cars WHERE status = 'AVAILABLE' AND is_active = 1").get() as any).count;
+  const activeBookings = (db.prepare("SELECT COUNT(*) as count FROM bookings WHERE status = 'ACTIVE'").get() as any).count;
+  const pendingBookings = (db.prepare("SELECT COUNT(*) as count FROM bookings WHERE status = 'PENDING'").get() as any).count;
+  const totalCustomers = (db.prepare("SELECT COUNT(*) as count FROM customers").get() as any).count;
+  const revenueToday = (db.prepare("SELECT COALESCE(SUM(total_price), 0) as revenue FROM bookings WHERE status IN ('ACTIVE', 'COMPLETED') AND date(created_at) = date('now')").get() as any).revenue;
+  const revenueMonth = (db.prepare("SELECT COALESCE(SUM(total_price), 0) as revenue FROM bookings WHERE status IN ('ACTIVE', 'COMPLETED') AND strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now')").get() as any).revenue;
+  
+  res.json({
+    fleet: { total: totalCars, available: availableCars },
+    bookings: { active: activeBookings, pending: pendingBookings },
+    customers: { total: totalCustomers },
+    revenue: { today: revenueToday, month: revenueMonth }
+  });
+});
+
+// Internal Uses API
+app.get("/api/v1/internal-uses", authenticateAPIToken, (req, res) => {
+  const { status, use_type, limit = 50, offset = 0 } = req.query;
+  let where = "1=1";
+  const params: any[] = [];
+  
+  if (status) { where += " AND i.status = ?"; params.push(status); }
+  if (use_type) { where += " AND i.use_type = ?"; params.push(use_type); }
+  
+  const total = (db.prepare(`SELECT COUNT(*) as count FROM internal_uses i WHERE ${where}`).get(...params) as any).count;
+  const uses = db.prepare(`SELECT i.*, c.brand as car_brand, c.model as car_model, c.plate_number 
+    FROM internal_uses i LEFT JOIN cars c ON i.car_id = c.id 
+    WHERE ${where} ORDER BY i.start_datetime DESC LIMIT ? OFFSET ?`).all(...params, parseInt(limit as string), parseInt(offset as string));
+  
+  res.json({ total, limit: parseInt(limit as string), offset: parseInt(offset as string), data: uses });
+});
+
+app.post("/api/v1/internal-uses", authenticateAPIToken, (req, res) => {
+  try {
+    const { car_id, branch_id, use_type, purpose, driver_name, driver_phone, start_datetime, planned_end_datetime, start_odometer, notes } = req.body;
+    
+    if (!car_id || !use_type || !start_datetime) {
+      return res.status(400).json({ error: "car_id, use_type, and start_datetime are required" });
+    }
+    
+    const result = db.prepare(`INSERT INTO internal_uses (car_id, branch_id, use_type, purpose, driver_name, driver_phone, start_datetime, planned_end_datetime, start_odometer, notes, authorized_by, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      car_id, branch_id || null, use_type, purpose || null, driver_name || null, driver_phone || null, start_datetime, planned_end_datetime || null, start_odometer || null, notes || null, req.admin.id, req.admin.id
+    );
+    
+    db.prepare("UPDATE cars SET status = 'INTERNAL' WHERE id = ?").run(car_id);
+    
+    const internalUse = db.prepare("SELECT * FROM internal_uses WHERE id = ?").get(result.lastInsertRowid);
+    logAudit(req.admin.id, 'create', 'internal_use', result.lastInsertRowid as number, null, internalUse, req);
+    
+    res.status(201).json(internalUse);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.patch("/api/v1/internal-uses/:id/complete", authenticateAPIToken, (req, res) => {
+  try {
+    const { end_odometer } = req.body;
+    const use = db.prepare("SELECT * FROM internal_uses WHERE id = ?").get(req.params.id) as any;
+    if (!use) return res.status(404).json({ error: "Internal use record not found" });
+    
+    db.prepare("UPDATE internal_uses SET status = 'COMPLETED', end_datetime = datetime('now'), end_odometer = ?, updated_at = datetime('now') WHERE id = ?").run(end_odometer || null, req.params.id);
+    db.prepare("UPDATE cars SET status = 'AVAILABLE' WHERE id = ?").run(use.car_id);
+    
+    if (end_odometer) {
+      db.prepare("UPDATE cars SET current_odometer = ?, last_odometer_update = datetime('now') WHERE id = ?").run(end_odometer, use.car_id);
+    }
+    
+    const updatedUse = db.prepare("SELECT * FROM internal_uses WHERE id = ?").get(req.params.id);
+    logAudit(req.admin.id, 'complete', 'internal_use', parseInt(req.params.id), { status: 'ACTIVE' }, { status: 'COMPLETED' }, req);
+    
+    res.json(updatedUse);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// End of Mobile API endpoints
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`RentOS v2 running at http://0.0.0.0:${PORT}`);

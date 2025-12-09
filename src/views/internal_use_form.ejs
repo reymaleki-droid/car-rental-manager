@@ -1,0 +1,144 @@
+<%- include('partials/header', { title: (use ? 'Edit' : 'New') + ' Internal Use', admin: admin }) %>
+
+<div class="mb-6">
+  <div class="flex items-center gap-4">
+    <a href="/internal-uses" class="text-gray-500 hover:text-gray-700">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+      </svg>
+    </a>
+    <h1 class="text-2xl font-bold text-gray-900"><%= use ? 'Edit' : 'New' %> Internal Use</h1>
+  </div>
+</div>
+
+<form method="POST" action="<%= use ? '/internal-uses/' + use.id : '/internal-uses' %>" class="space-y-6">
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Vehicle & Type</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div>
+        <label for="car_id" class="block text-sm font-medium text-gray-700 mb-1">Vehicle <span class="text-red-500">*</span></label>
+        <select name="car_id" id="car_id" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="select-car">
+          <option value="">Select a vehicle</option>
+          <% cars.forEach(function(car) { %>
+            <option value="<%= car.id %>" <%= (use && use.car_id === car.id) ? 'selected' : '' %>>
+              <%= car.brand %> <%= car.model %> - <%= car.plate_number %> (<%= car.status %>)
+            </option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label for="use_type" class="block text-sm font-medium text-gray-700 mb-1">Use Type <span class="text-red-500">*</span></label>
+        <select name="use_type" id="use_type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="select-use-type">
+          <option value="">Select type</option>
+          <option value="STAFF" <%= (use && use.use_type === 'STAFF') ? 'selected' : '' %>>Staff Use</option>
+          <option value="TRANSFER" <%= (use && use.use_type === 'TRANSFER') ? 'selected' : '' %>>Transfer Between Branches</option>
+          <option value="DISPLAY" <%= (use && use.use_type === 'DISPLAY') ? 'selected' : '' %>>Display / Marketing</option>
+          <option value="TEST_DRIVE" <%= (use && use.use_type === 'TEST_DRIVE') ? 'selected' : '' %>>Test Drive</option>
+          <option value="MAINTENANCE" <%= (use && use.use_type === 'MAINTENANCE') ? 'selected' : '' %>>Maintenance Run</option>
+        </select>
+      </div>
+      <div class="md:col-span-2">
+        <label for="purpose" class="block text-sm font-medium text-gray-700 mb-1">Purpose / Description</label>
+        <input type="text" name="purpose" id="purpose" value="<%= use ? use.purpose || '' : '' %>" placeholder="e.g., Airport run for CEO, Transfer to Downtown branch"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-purpose">
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Driver & Authorization</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div>
+        <label for="driver_name" class="block text-sm font-medium text-gray-700 mb-1">Driver Name</label>
+        <input type="text" name="driver_name" id="driver_name" value="<%= use ? use.driver_name || '' : '' %>" placeholder="Full name"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-driver-name">
+      </div>
+      <div>
+        <label for="driver_phone" class="block text-sm font-medium text-gray-700 mb-1">Driver Phone</label>
+        <input type="text" name="driver_phone" id="driver_phone" value="<%= use ? use.driver_phone || '' : '' %>" placeholder="Contact number"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-driver-phone">
+      </div>
+      <div>
+        <label for="branch_id" class="block text-sm font-medium text-gray-700 mb-1">Branch</label>
+        <select name="branch_id" id="branch_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="select-branch">
+          <option value="">No branch assigned</option>
+          <% branches.forEach(function(branch) { %>
+            <option value="<%= branch.id %>" <%= (use && use.branch_id === branch.id) ? 'selected' : '' %>>
+              <%= branch.name %> (<%= branch.city %>)
+            </option>
+          <% }); %>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Schedule & Odometer</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div>
+        <label for="start_datetime" class="block text-sm font-medium text-gray-700 mb-1">Start Date/Time <span class="text-red-500">*</span></label>
+        <input type="datetime-local" name="start_datetime" id="start_datetime" required
+          value="<%= use ? (use.start_datetime ? use.start_datetime.replace(' ', 'T').slice(0,16) : '') : new Date().toISOString().slice(0,16) %>"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-start-datetime">
+      </div>
+      <div>
+        <label for="planned_end_datetime" class="block text-sm font-medium text-gray-700 mb-1">Planned End</label>
+        <input type="datetime-local" name="planned_end_datetime" id="planned_end_datetime"
+          value="<%= use && use.planned_end_datetime ? use.planned_end_datetime.replace(' ', 'T').slice(0,16) : '' %>"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-planned-end">
+      </div>
+      <div>
+        <label for="start_odometer" class="block text-sm font-medium text-gray-700 mb-1">Start Odometer (km)</label>
+        <input type="number" name="start_odometer" id="start_odometer" value="<%= use ? use.start_odometer || '' : '' %>" min="0"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-start-odometer">
+      </div>
+      <div>
+        <label for="fuel_provided" class="block text-sm font-medium text-gray-700 mb-1">Fuel Provided (L)</label>
+        <input type="number" name="fuel_provided" id="fuel_provided" value="<%= use ? use.fuel_provided || '' : '' %>" min="0" step="0.1"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-fuel">
+      </div>
+    </div>
+
+    <% if (use) { %>
+    <div class="mt-6 pt-6 border-t border-gray-200">
+      <h3 class="text-sm font-medium text-gray-700 mb-4">Return Information</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label for="end_datetime" class="block text-sm font-medium text-gray-700 mb-1">Actual End Date/Time</label>
+          <input type="datetime-local" name="end_datetime" id="end_datetime"
+            value="<%= use.end_datetime ? use.end_datetime.replace(' ', 'T').slice(0,16) : '' %>"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-end-datetime">
+        </div>
+        <div>
+          <label for="end_odometer" class="block text-sm font-medium text-gray-700 mb-1">End Odometer (km)</label>
+          <input type="number" name="end_odometer" id="end_odometer" value="<%= use.end_odometer || '' %>" min="0"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-end-odometer">
+        </div>
+      </div>
+    </div>
+    <% } %>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Additional Notes</h2>
+    <div>
+      <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+      <textarea name="notes" id="notes" rows="3" placeholder="Any additional details..."
+        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="textarea-notes"><%= use ? use.notes || '' : '' %></textarea>
+    </div>
+  </div>
+
+  <div class="flex gap-4">
+    <button type="submit" class="inline-flex items-center px-6 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700" data-testid="button-save">
+      <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+      </svg>
+      <%= use ? 'Update' : 'Create' %> Internal Use
+    </button>
+    <a href="/internal-uses" class="inline-flex items-center px-6 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50" data-testid="button-cancel">
+      Cancel
+    </a>
+  </div>
+</form>
+
+<%- include('partials/footer') %>

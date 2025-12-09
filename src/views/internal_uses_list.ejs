@@ -1,0 +1,203 @@
+<%- include('partials/header', { title: 'Internal Uses', admin: admin }) %>
+
+<div class="mb-6">
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Internal Uses</h1>
+      <p class="text-gray-600 mt-1">Track non-revenue vehicle usage (staff, transfers, test drives)</p>
+    </div>
+    <a href="/internal-uses/new" class="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700" data-testid="button-new-internal-use">
+      <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      New Internal Use
+    </a>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-100">
+  <div class="p-4 border-b border-gray-100">
+    <form method="GET" action="/internal-uses" class="flex flex-wrap gap-4">
+      <div class="flex-1 min-w-[200px]">
+        <input type="text" name="search" value="<%= search || '' %>" placeholder="Search by car, driver, purpose..."
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-search">
+      </div>
+      <div>
+        <select name="status" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="select-status">
+          <option value="">All Status</option>
+          <option value="ACTIVE" <%= status === 'ACTIVE' ? 'selected' : '' %>>Active</option>
+          <option value="COMPLETED" <%= status === 'COMPLETED' ? 'selected' : '' %>>Completed</option>
+          <option value="CANCELLED" <%= status === 'CANCELLED' ? 'selected' : '' %>>Cancelled</option>
+        </select>
+      </div>
+      <div>
+        <select name="use_type" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="select-use-type">
+          <option value="">All Types</option>
+          <option value="STAFF" <%= use_type === 'STAFF' ? 'selected' : '' %>>Staff Use</option>
+          <option value="TRANSFER" <%= use_type === 'TRANSFER' ? 'selected' : '' %>>Transfer</option>
+          <option value="DISPLAY" <%= use_type === 'DISPLAY' ? 'selected' : '' %>>Display</option>
+          <option value="TEST_DRIVE" <%= use_type === 'TEST_DRIVE' ? 'selected' : '' %>>Test Drive</option>
+          <option value="MAINTENANCE" <%= use_type === 'MAINTENANCE' ? 'selected' : '' %>>Maintenance Run</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200" data-testid="button-filter">Filter</button>
+        <a href="/internal-uses" class="px-4 py-2 text-gray-500 hover:text-gray-700 text-sm" data-testid="button-clear">Clear</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <a href="?sort=id&dir=<%= sort === 'id' && dir === 'asc' ? 'desc' : 'asc' %>&search=<%= search || '' %>&status=<%= status || '' %>&use_type=<%= use_type || '' %>" class="flex items-center gap-1">
+              ID
+              <% if (sort === 'id') { %><span><%= dir === 'asc' ? '↑' : '↓' %></span><% } %>
+            </a>
+          </th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <a href="?sort=start_datetime&dir=<%= sort === 'start_datetime' && dir === 'asc' ? 'desc' : 'asc' %>&search=<%= search || '' %>&status=<%= status || '' %>&use_type=<%= use_type || '' %>" class="flex items-center gap-1">
+              Start
+              <% if (sort === 'start_datetime') { %><span><%= dir === 'asc' ? '↑' : '↓' %></span><% } %>
+            </a>
+          </th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">End</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="bg-white divide-y divide-gray-200">
+        <% if (uses && uses.length > 0) { %>
+          <% uses.forEach(function(use) { %>
+            <tr class="hover:bg-gray-50" data-testid="row-internal-use-<%= use.id %>">
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#<%= use.id %></td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm font-medium text-gray-900"><%= use.car_brand %> <%= use.car_model %></div>
+                <div class="text-sm text-gray-500"><%= use.plate_number %></div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <% const typeColors = { 'STAFF': 'bg-blue-100 text-blue-800', 'TRANSFER': 'bg-purple-100 text-purple-800', 'DISPLAY': 'bg-green-100 text-green-800', 'TEST_DRIVE': 'bg-yellow-100 text-yellow-800', 'MAINTENANCE': 'bg-orange-100 text-orange-800' }; %>
+                <span class="px-2 py-1 text-xs font-medium rounded-full <%= typeColors[use.use_type] || 'bg-gray-100 text-gray-800' %>">
+                  <%= use.use_type.replace('_', ' ') %>
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900"><%= use.driver_name || '-' %></div>
+                <div class="text-sm text-gray-500"><%= use.driver_phone || '' %></div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                <%= new Date(use.start_datetime).toLocaleDateString() %>
+                <span class="text-gray-500"><%= new Date(use.start_datetime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %></span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                <% if (use.end_datetime) { %>
+                  <%= new Date(use.end_datetime).toLocaleDateString() %>
+                  <span class="text-gray-500"><%= new Date(use.end_datetime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %></span>
+                <% } else if (use.planned_end_datetime) { %>
+                  <span class="text-gray-400">Planned: <%= new Date(use.planned_end_datetime).toLocaleDateString() %></span>
+                <% } else { %>
+                  <span class="text-gray-400">Ongoing</span>
+                <% } %>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <% const statusColors = { 'ACTIVE': 'bg-green-100 text-green-800', 'COMPLETED': 'bg-gray-100 text-gray-800', 'CANCELLED': 'bg-red-100 text-red-800' }; %>
+                <span class="px-2 py-1 text-xs font-medium rounded-full <%= statusColors[use.status] || 'bg-gray-100 text-gray-800' %>">
+                  <%= use.status %>
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm">
+                <div class="flex gap-2">
+                  <a href="/internal-uses/<%= use.id %>/edit" class="text-blue-600 hover:text-blue-800" data-testid="button-edit-<%= use.id %>">Edit</a>
+                  <% if (use.status === 'ACTIVE') { %>
+                    <form method="POST" action="/internal-uses/<%= use.id %>/complete" class="inline" onsubmit="return confirm('Complete this internal use?')">
+                      <button type="submit" class="text-green-600 hover:text-green-800" data-testid="button-complete-<%= use.id %>">Complete</button>
+                    </form>
+                  <% } %>
+                  <% if (use.status !== 'CANCELLED') { %>
+                    <form method="POST" action="/internal-uses/<%= use.id %>/delete" class="inline" onsubmit="return confirm('Delete this record?')">
+                      <button type="submit" class="text-red-600 hover:text-red-800" data-testid="button-delete-<%= use.id %>">Delete</button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        <% } else { %>
+          <tr>
+            <td colspan="8" class="px-6 py-12 text-center text-gray-500">
+              <svg class="mx-auto h-12 w-12 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+              </svg>
+              <p>No internal uses found</p>
+              <a href="/internal-uses/new" class="text-blue-600 hover:text-blue-800 mt-2 inline-block">Create first internal use</a>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <%- include('partials/pagination', { currentPage: page, totalPages: totalPages, totalItems: total, limit: limit, baseUrl: '/internal-uses', queryParams: { search: search || '', status: status || '', use_type: use_type || '', sort: sort || '', dir: dir || '' } }) %>
+</div>
+
+<div class="mt-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-blue-100 rounded-lg">
+        <svg class="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-sm text-gray-500">Staff Uses</p>
+        <p class="text-xl font-bold text-gray-900" data-testid="stat-staff"><%= stats.staff || 0 %></p>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-purple-100 rounded-lg">
+        <svg class="h-6 w-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-sm text-gray-500">Transfers</p>
+        <p class="text-xl font-bold text-gray-900" data-testid="stat-transfers"><%= stats.transfers || 0 %></p>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-yellow-100 rounded-lg">
+        <svg class="h-6 w-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-sm text-gray-500">Test Drives</p>
+        <p class="text-xl font-bold text-gray-900" data-testid="stat-test-drives"><%= stats.test_drives || 0 %></p>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-green-100 rounded-lg">
+        <svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-sm text-gray-500">Active Now</p>
+        <p class="text-xl font-bold text-gray-900" data-testid="stat-active"><%= stats.active || 0 %></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>
