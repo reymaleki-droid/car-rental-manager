@@ -68,6 +68,7 @@ function runMigrations() {
   addColumnIfMissing('customers', 'total_revenue', 'REAL', '0');
   addColumnIfMissing('customers', 'notes', 'TEXT', 'NULL');
   addColumnIfMissing('customers', 'is_blacklisted', 'INTEGER', '0');
+  addColumnIfMissing('customers', 'tags', 'TEXT', 'NULL');
 
   // Booking migrations
   addColumnIfMissing('bookings', 'booking_number', 'TEXT', 'NULL');
@@ -1612,7 +1613,7 @@ app.get("/customers", authenticateToken, requirePermission('customers.view'), (r
   const sortDir = (req.query.dir as string) === 'asc' ? 'ASC' : 'DESC';
   const search = (req.query.search as string) || '';
   
-  const validSortColumns = ['full_name', 'phone', 'email', 'license_number', 'risk_score', 'created_at'];
+  const validSortColumns = ['full_name', 'phone', 'email', 'license_number', 'risk_score', 'total_bookings', 'total_revenue', 'created_at'];
   const orderColumn = validSortColumns.includes(sortBy) ? sortBy : 'created_at';
   
   let baseQuery = `FROM customers`;
@@ -1623,6 +1624,26 @@ app.get("/customers", authenticateToken, requirePermission('customers.view'), (r
     conditions.push("(full_name LIKE ? OR phone LIKE ? OR email LIKE ? OR license_number LIKE ?)");
     const searchPattern = `%${search}%`;
     params.push(searchPattern, searchPattern, searchPattern, searchPattern);
+  }
+  
+  // Risk level filter
+  const riskLevel = req.query.risk_level as string;
+  if (riskLevel === 'low') {
+    conditions.push("risk_score <= 25 AND is_blacklisted = 0");
+  } else if (riskLevel === 'medium') {
+    conditions.push("risk_score > 25 AND risk_score <= 50 AND is_blacklisted = 0");
+  } else if (riskLevel === 'high') {
+    conditions.push("risk_score > 50 AND is_blacklisted = 0");
+  } else if (riskLevel === 'blacklisted') {
+    conditions.push("is_blacklisted = 1");
+  }
+  
+  // Customer type filter
+  const customerType = req.query.customer_type as string;
+  if (customerType === 'individual') {
+    conditions.push("is_corporate = 0");
+  } else if (customerType === 'corporate') {
+    conditions.push("is_corporate = 1");
   }
   
   if (conditions.length > 0) baseQuery += " WHERE " + conditions.join(" AND ");
@@ -1639,9 +1660,9 @@ app.get("/customers", authenticateToken, requirePermission('customers.view'), (r
 
 app.post("/customers/add", authenticateToken, requirePermission('customers.create'), (req, res) => {
   try {
-    const { full_name, phone, email, license_number, license_country, document_url, risk_score } = req.body;
-    const result = db.prepare("INSERT INTO customers (full_name, phone, email, license_number, license_country, document_url, risk_score) VALUES (?, ?, ?, ?, ?, ?, ?)").run(full_name, phone, email || null, license_number, license_country || null, document_url || null, parseInt(risk_score) || 0);
-    logAudit(req.admin.id, 'create', 'customer', result.lastInsertRowid as number, null, { full_name, email }, req);
+    const { full_name, phone, email, license_number, license_country, document_url, risk_score, tags } = req.body;
+    const result = db.prepare("INSERT INTO customers (full_name, phone, email, license_number, license_country, document_url, risk_score, tags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(full_name, phone, email || null, license_number, license_country || null, document_url || null, parseInt(risk_score) || 0, tags || null);
+    logAudit(req.admin.id, 'create', 'customer', result.lastInsertRowid as number, null, { full_name, email, tags }, req);
     res.redirect("/customers?success=Customer added");
   } catch (error: any) {
     res.redirect("/customers?error=" + encodeURIComponent(error.message));
