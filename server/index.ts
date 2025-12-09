@@ -1692,10 +1692,29 @@ app.get("/bookings", authenticateToken, requirePermission('bookings.view'), (req
 
 app.post("/bookings/add", authenticateToken, requirePermission('bookings.create'), (req, res) => {
   try {
-    const { branch_id, customer_id, car_id, start_datetime, end_datetime, pickup_location, dropoff_location, total_price, deposit_amount } = req.body;
+    const { branch_id, customer_id, car_id, start_datetime, end_datetime, pickup_location, dropoff_location, total_price, deposit_amount, force_overlap } = req.body;
+    
+    // Check for overlapping bookings unless force_overlap is set
+    if (!force_overlap) {
+      const overlapping = db.prepare(`SELECT b.id, c.full_name as customer_name FROM bookings b 
+        LEFT JOIN customers c ON b.customer_id = c.id
+        WHERE b.car_id = ? 
+        AND b.status IN ('CONFIRMED', 'ACTIVE') 
+        AND b.start_datetime < ? 
+        AND b.end_datetime > ?`).all(car_id, end_datetime, start_datetime) as any[];
+      
+      if (overlapping.length > 0) {
+        const conflicts = overlapping.map(b => `#${b.id} (${b.customer_name})`).join(', ');
+        return res.redirect("/bookings?error=" + encodeURIComponent(`Booking conflicts with existing reservations: ${conflicts}. Check availability before booking.`));
+      }
+    }
+    
     const car = db.prepare("SELECT * FROM cars WHERE id = ?").get(car_id) as any;
-    const result = db.prepare("INSERT INTO bookings (branch_id, customer_id, car_id, start_datetime, end_datetime, pickup_location, dropoff_location, base_daily_price, total_price, deposit_amount, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')").run(branch_id || car?.branch_id || null, customer_id, car_id, start_datetime, end_datetime, pickup_location || null, dropoff_location || null, car?.daily_base_price || 0, parseFloat(total_price), parseFloat(deposit_amount) || 0);
+    const result = db.prepare("INSERT INTO bookings (branch_id, customer_id, car_id, start_datetime, end_datetime, pickup_location, dropoff_location, base_daily_price, total_price, deposit_amount, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')").run(branch_id || car?.branch_id || null, customer_id, car_id, start_datetime, end_datetime, pickup_location || null, dropoff_location || null, car?.daily_price || 0, parseFloat(total_price), parseFloat(deposit_amount) || 0);
     db.prepare("UPDATE cars SET status = 'BOOKED' WHERE id = ?").run(car_id);
+    
+    // Update customer stats
+    db.prepare("UPDATE customers SET total_bookings = total_bookings + 1, total_revenue = total_revenue + ? WHERE id = ?").run(parseFloat(total_price) || 0, customer_id);
     
     const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(result.lastInsertRowid) as any;
     const customer = db.prepare("SELECT * FROM customers WHERE id = ?").get(customer_id) as any;
@@ -2510,6 +2529,111 @@ app.get("/api/rates/calculate", authenticateToken, requireAPIPermission('rates.v
     discount_percent: rate.discount_percent,
     effective_daily_rate: effectiveDaily,
     total: effectiveDaily * parseInt(days as string)
+  });
+});
+
+// Booking Overlap Detection API
+app.get("/api/bookings/check-overlap", authenticateToken, requireAPIPermission('bookings.view'), (req, res) => {
+  const { car_id, start_datetime, end_datetime, exclude_booking_id } = req.query;
+  if (!car_id || !start_datetime || !end_datetime) {
+    return res.status(400).json({ error: 'car_id, start_datetime, and end_datetime are required' });
+  }
+  
+  let query = `SELECT b.*, c.full_name as customer_name FROM bookings b 
+    LEFT JOIN customers c ON b.customer_id = c.id
+    WHERE b.car_id = ? 
+    AND b.status IN ('CONFIRMED', 'ACTIVE') 
+    AND b.start_datetime < ? 
+    AND b.end_datetime > ?`;
+  const params: any[] = [car_id, end_datetime, start_datetime];
+  
+  if (exclude_booking_id) {
+    query += " AND b.id != ?";
+    params.push(exclude_booking_id);
+  }
+  
+  const overlapping = db.prepare(query).all(...params);
+  
+  if (overlapping.length > 0) {
+    return res.json({
+      hasOverlap: true,
+      conflicts: overlapping.map((b: any) => ({
+        id: b.id,
+        customer_name: b.customer_name,
+        start_datetime: b.start_datetime,
+        end_datetime: b.end_datetime,
+        status: b.status
+      }))
+    });
+  }
+  
+  res.json({ hasOverlap: false, conflicts: [] });
+});
+
+// Get car availability calendar
+app.get("/api/cars/:id/bookings", authenticateToken, requireAPIPermission('bookings.view'), (req, res) => {
+  const bookings = db.prepare(`SELECT b.id, b.start_datetime, b.end_datetime, b.status, c.full_name as customer_name 
+    FROM bookings b 
+    LEFT JOIN customers c ON b.customer_id = c.id
+    WHERE b.car_id = ? AND b.status IN ('CONFIRMED', 'ACTIVE', 'COMPLETED') 
+    ORDER BY b.start_datetime`).all(req.params.id);
+  res.json(bookings);
+});
+
+// Calculate suggested pricing and deposit
+app.get("/api/bookings/calculate-price", authenticateToken, requireAPIPermission('bookings.view'), (req, res) => {
+  const { car_id, start_datetime, end_datetime, season, channel } = req.query;
+  if (!car_id || !start_datetime || !end_datetime) {
+    return res.status(400).json({ error: 'car_id, start_datetime, and end_datetime are required' });
+  }
+  
+  const car = db.prepare("SELECT * FROM cars WHERE id = ?").get(car_id) as any;
+  if (!car) return res.status(404).json({ error: 'Car not found' });
+  
+  const start = new Date(start_datetime as string);
+  const end = new Date(end_datetime as string);
+  const days = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
+  
+  // Try to find matching rate from rate tables
+  const rate = db.prepare(`SELECT * FROM rate_tables WHERE car_category = ? AND season = ? AND sales_channel = ? AND min_days <= ? AND is_active = 1 ORDER BY min_days DESC LIMIT 1`).get(car.category || 'ECONOMY', season || 'REGULAR', channel || 'WALK_IN', days) as any;
+  
+  let dailyRate = car.daily_price || 0;
+  let discountPercent = 0;
+  let rateSource = 'vehicle';
+  
+  if (rate) {
+    dailyRate = rate.daily_rate;
+    discountPercent = rate.discount_percent || 0;
+    rateSource = 'rate_table';
+  }
+  
+  const effectiveDailyRate = dailyRate * (1 - discountPercent / 100);
+  const subtotal = effectiveDailyRate * days;
+  
+  // Calculate suggested deposit (typically 10-20% of total, min 500, or based on category)
+  const DEPOSIT_RULES: Record<string, number> = {
+    'ECONOMY': 500,
+    'COMPACT': 750,
+    'MIDSIZE': 1000,
+    'FULLSIZE': 1500,
+    'SUV': 2000,
+    'LUXURY': 3000,
+    'SPORTS': 5000,
+    'VAN': 1500
+  };
+  
+  const baseDeposit = DEPOSIT_RULES[car.category] || 1000;
+  const suggestedDeposit = Math.max(baseDeposit, Math.round(subtotal * 0.15)); // 15% of total or category minimum
+  
+  res.json({
+    car: { id: car.id, brand: car.brand, model: car.model, plate_number: car.plate_number, category: car.category },
+    days,
+    daily_rate: dailyRate,
+    discount_percent: discountPercent,
+    effective_daily_rate: effectiveDailyRate,
+    subtotal,
+    suggested_deposit: suggestedDeposit,
+    rate_source: rateSource
   });
 });
 
