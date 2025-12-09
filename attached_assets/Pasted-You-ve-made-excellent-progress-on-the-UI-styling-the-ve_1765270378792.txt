@@ -1,0 +1,48 @@
+You’ve made excellent progress on the UI styling, the vehicle detail page, maintenance and inspection modules. However, several critical features are still missing or incomplete.
+
+Please continue development as follows:
+
+1) Finish Phase 1B (RBAC):
+   - Add role and branch_id columns to the users table.
+   - Implement an authorize middleware that restricts routes based on user role and branch.
+   - Update the navigation to hide unauthorized menu items.
+   - Seed test users for each role (OWNER, MANAGER, BRANCH_AGENT, WORKSHOP, FINANCE).
+
+2) Complete Phase 1D (Reusable Tables):
+   - Refactor all list views (Bookings, Customers, Branches, etc.) to use the new table component with search, filters, sort, and pagination.
+   - Ensure each page has appropriate filters (branch, status, risk level) and displays relevant columns.
+
+3) Build the Reports module:
+   - Fix the “no such column: cost” error by adding missing fields and migrations.
+   - Implement revenue by branch, fleet status breakdown, maintenance cost summary, top 5 cars by revenue and utilization, and fines summary.
+   - Use charts (bar, pie, line) via a lightweight chart library.
+
+4) Enhance the Bookings workflow:
+   - Implement overlap detection to prevent double-booking the same car.
+   - Add status transitions (PENDING → CONFIRMED → ACTIVE → COMPLETED/CANCELLED) with appropriate car.status updates.
+   - Display a suggested price using a helper that looks up the active rate rule based on car category, duration, season and channel.
+   - Add dynamic deposit rules (e.g. higher deposit for high-risk customers or luxury cars).
+
+5) Extend the CRM module:
+   - Add a risk_score column and compute it based on past fines, late returns and damages.
+   - Allow tagging customers (VIP, Corporate, High-Risk).
+   - Show total bookings and last booking date in the customers list.
+
+6) Implement digital contracts:
+   - Generate a PDF (use a library like pdfkit) from the contract_html field.
+   - Store customer and agent signature URLs.
+   - Provide a “Download Contract” button in booking detail.
+
+7) Add Non‑Revenue Uses:
+   - Create a new page to record internal uses (STAFF, TRANSFER, DISPLAY, TEST_DRIVE) with start/end times.
+   - When a car is in non-revenue use, set status to “IDLE”.
+
+8) Prepare for i18n:
+   - Extract all strings into a `translations/en.js` file.
+   - Use a simple `t(key)` helper in all views.
+
+9) Plan for API and mobile endpoints:
+   - Expose basic REST endpoints (cars list, create booking, fetch rates).
+   - Structure your routes to be ready for future mobile app integration.
+
+Remember to update migrations, validate input, and add success/error toasts throughout. Summarize new routes, DB changes and how to test RBAC.
