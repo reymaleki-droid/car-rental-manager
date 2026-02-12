@@ -1,0 +1,76 @@
+<div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 800px; margin: 0 auto; padding: 2rem; border: 1px solid #e5e7eb; border-radius: 8px; direction: <%= isRTL ? 'rtl' : 'ltr' %>;">
+  <div style="text-align: center; margin-bottom: 2rem; border-bottom: 2px solid #2563eb; padding-bottom: 1rem;">
+    <h1 style="color: #1f2937; margin: 0; font-size: 2rem;"><%= t('app.name') %></h1>
+    <h2 style="color: #6b7280; margin: 0.5rem 0; font-weight: normal; font-size: 1.25rem;"><%= t('contract.title') %></h2>
+    <p style="color: #9ca3af; margin: 0;"><%= t('contract.contract_number') %> #<%= booking.id %></p>
+  </div>
+  
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+    <div>
+      <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;"><%= t('contract.customer_info') %></h3>
+      <p style="margin: 0.5rem 0;"><strong><%= t('contract.name') %>:</strong> <%= customer?.full_name || 'N/A' %></p>
+      <p style="margin: 0.5rem 0;"><strong><%= t('contract.phone') %>:</strong> <span class="ltr-numbers"><%= customer?.phone || 'N/A' %></span></p>
+      <p style="margin: 0.5rem 0;"><strong><%= t('contract.email') %>:</strong> <%= customer?.email || 'N/A' %></p>
+      <p style="margin: 0.5rem 0;"><strong><%= t('contract.license') %>:</strong> <span class="ltr-numbers"><%= customer?.license_number || 'N/A' %></span></p>
+      <% if (customer?.license_type) { %>
+        <p style="margin: 0.5rem 0;"><strong><%= t('contract.license_type') %>:</strong> <%= customer.license_type %></p>
+      <% } %>
+      <% if (customer?.emirates_id_number) { %>
+        <p style="margin: 0.5rem 0;"><strong><%= t('contract.emirates_id') %>:</strong> <span class="ltr-numbers"><%= customer.emirates_id_number %></span></p>
+      <% } %>
+      <% if (customer?.passport_number) { %>
+        <p style="margin: 0.5rem 0;"><strong><%= t('contract.passport') %>:</strong> <span class="ltr-numbers"><%= customer.passport_number %></span></p>
+      <% } %>
+      <% if (customer?.residency_status) { %>
+        <p style="margin: 0.5rem 0;"><strong><%= t('contract.residency_status') %>:</strong> <%= customer.residency_status %></p>
+      <% } %>
+    </div>
+    <div>
+      <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;"><%= t('contract.vehicle_info') %></h3>
+      <p style="margin: 0.5rem 0;"><strong><%= t('contract.vehicle') %>:</strong> <%= car?.brand || '' %> <%= car?.model || '' %></p>
+      <p style="margin: 0.5rem 0;"><strong><%= t('contract.year') %>:</strong> <span class="ltr-numbers"><%= car?.year || 'N/A' %></span></p>
+      <p style="margin: 0.5rem 0;"><strong><%= t('contract.plate_number') %>:</strong> <span class="ltr-numbers"><%= car?.plate_number || 'N/A' %></span></p>
+      <p style="margin: 0.5rem 0;"><strong><%= t('contract.category') %>:</strong> <%= car?.category || 'N/A' %></p>
+    </div>
+  </div>
+  
+  <% if (branch) { %>
+    <div style="margin-bottom: 2rem;">
+      <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;"><%= t('contract.branch') %></h3>
+      <p style="margin: 0.5rem 0;"><%= branch.name %> (<%= branch.code %>) - <%= branch.city %></p>
+    </div>
+  <% } %>
+  
+  <div style="margin-bottom: 2rem;">
+    <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;"><%= t('contract.rental_details') %></h3>
+    <p style="margin: 0.5rem 0;"><strong><%= t('contract.rental_period') %>:</strong> <span class="ltr-numbers"><%= formatDate(new Date(booking.start_datetime)) %></span> <%= t('common.to') %> <span class="ltr-numbers"><%= formatDate(new Date(booking.end_datetime)) %></span></p>
+    <p style="margin: 0.5rem 0;"><strong><%= t('contract.pickup') %>:</strong> <%= booking.pickup_location || 'N/A' %></p>
+    <p style="margin: 0.5rem 0;"><strong><%= t('contract.dropoff') %>:</strong> <%= booking.dropoff_location || 'N/A' %></p>
+  </div>
+  
+  <div style="margin-bottom: 2rem; background: #f9fafb; padding: 1rem; border-radius: 8px;">
+    <h3 style="color: #374151; margin-top: 0;"><%= t('contract.payment') %></h3>
+    <p style="margin: 0.5rem 0;"><strong><%= t('contract.daily_rate') %>:</strong> <span class="ltr-numbers"><%= formatCurrency(booking.base_daily_price || 0) %></span></p>
+    <% if (booking.subtotal) { %>
+      <p style="margin: 0.5rem 0;"><strong><%= t('pricing.subtotal') %>:</strong> <span class="ltr-numbers"><%= formatCurrency(booking.subtotal) %></span></p>
+      <p style="margin: 0.5rem 0;"><strong><%= t('pricing.vat') %>:</strong> <span class="ltr-numbers"><%= formatCurrency(booking.tax_amount || 0) %></span></p>
+    <% } %>
+    <p style="margin: 0.5rem 0;"><strong><%= t('pricing.total_incl_vat') %>:</strong> <span class="ltr-numbers"><%= formatCurrency(booking.total_price || 0) %></span></p>
+    <p style="margin: 0.5rem 0;"><strong><%= t('contract.deposit') %>:</strong> <span class="ltr-numbers"><%= formatCurrency(booking.deposit_amount || 0) %></span></p>
+  </div>
+  
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #e5e7eb;">
+    <div>
+      <p style="margin: 0 0 0.5rem 0;"><strong><%= t('contract.customer_signature') %>:</strong></p>
+      <div style="border-bottom: 1px solid #9ca3af; margin-top: 2rem; height: 1px;"></div>
+    </div>
+    <div>
+      <p style="margin: 0 0 0.5rem 0;"><strong><%= t('contract.agent_signature') %>:</strong></p>
+      <div style="border-bottom: 1px solid #9ca3af; margin-top: 2rem; height: 1px;"></div>
+    </div>
+  </div>
+  
+  <div style="text-align: center; margin-top: 2rem; color: #9ca3af; font-size: 0.75rem;">
+    <%= t('contract.generated_on') %> <%= formatDate(new Date()) %> | <%= t('app.name') %> v2
+  </div>
+</div>

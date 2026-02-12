@@ -1,15 +1,15 @@
-<%- include('partials/header', { title: 'Roles', active: 'roles' }) %>
+<%- include('partials/header', { title: t('roles.title'), active: 'roles' }) %>
 
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
   <div>
-    <h1 class="text-2xl font-semibold text-gray-900">Roles</h1>
-    <p class="text-sm text-gray-500 mt-1">Manage user roles and permissions</p>
+    <h1 class="text-2xl font-semibold text-gray-900"><%= t('roles.title') %></h1>
+    <p class="text-sm text-gray-500 mt-1"><%= t('roles.subtitle') %></p>
   </div>
   <a href="/roles/new" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-add-role">
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
     </svg>
-    Add Role
+    <%= t('roles.add_role') %>
   </a>
 </div>
 
@@ -20,41 +20,41 @@
         <div class="flex items-start justify-between mb-3">
           <div>
             <h3 class="text-lg font-semibold text-gray-900"><%= role.name %></h3>
-            <p class="text-sm text-gray-500 mt-0.5"><%= role.description || 'No description' %></p>
+            <p class="text-sm text-gray-500 mt-0.5"><%= role.description || t('roles.no_description') %></p>
           </div>
           <% if (role.is_system) { %>
-            <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-700">System</span>
+            <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-700"><%= t('roles.system') %></span>
           <% } %>
         </div>
         
         <div class="mb-4">
-          <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Permissions</p>
+          <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2"><%= t('roles.permissions') %></p>
           <div class="flex flex-wrap gap-1">
             <% 
               let perms = [];
               try { perms = JSON.parse(role.permissions || '[]'); } catch(e) {}
               if (perms.includes('*')) { 
             %>
-              <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700">Full Access</span>
+              <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700"><%= t('roles.full_access') %></span>
             <% } else if (perms.length === 0) { %>
-              <span class="text-xs text-gray-400">No permissions</span>
+              <span class="text-xs text-gray-400"><%= t('roles.no_permissions') %></span>
             <% } else { 
               perms.slice(0, 5).forEach(p => { %>
                 <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700"><%= p %></span>
               <% }); 
               if (perms.length > 5) { %>
-                <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-500">+<%= perms.length - 5 %> more</span>
+                <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-500">+<span class="ltr-numbers"><%= perms.length - 5 %></span> <%= t('roles.more') %></span>
               <% } 
             } %>
           </div>
         </div>
         
         <div class="flex items-center justify-between pt-3 border-t border-gray-200">
-          <span class="text-xs text-gray-500"><%= role.user_count || 0 %> users</span>
+          <span class="text-xs text-gray-500"><span class="ltr-numbers"><%= role.user_count || 0 %></span> <%= t('roles.users') %></span>
           <div class="flex items-center gap-2">
-            <a href="/roles/<%= role.id %>" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-view-<%= role.id %>">View</a>
+            <a href="/roles/<%= role.id %>" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-view-<%= role.id %>"><%= t('roles.view') %></a>
             <% if (!role.is_system) { %>
-              <a href="/roles/<%= role.id %>/edit" class="px-3 py-1.5 text-sm font-medium text-blue-600 bg-white border border-blue-200 rounded-lg hover:bg-blue-50" data-testid="button-edit-<%= role.id %>">Edit</a>
+              <a href="/roles/<%= role.id %>/edit" class="px-3 py-1.5 text-sm font-medium text-blue-600 bg-white border border-blue-200 rounded-lg hover:bg-blue-50" data-testid="button-edit-<%= role.id %>"><%= t('common.edit') %></a>
             <% } %>
           </div>
         </div>
@@ -68,8 +68,8 @@
   <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
   </svg>
-  <p class="font-medium text-gray-900">No roles found</p>
-  <p class="text-sm text-gray-500 mt-1">Create a role to get started</p>
+  <p class="font-medium text-gray-900"><%= t('roles.no_roles_found') %></p>
+  <p class="text-sm text-gray-500 mt-1"><%= t('roles.create_role_to_start') %></p>
 </div>
 <% } %>
 

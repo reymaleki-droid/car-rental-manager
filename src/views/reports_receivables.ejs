@@ -1,0 +1,130 @@
+<%- include('partials/header', { title: t('reports.receivables_aging'), active: 'reports' }) %>
+
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900"><%= t('reports.receivables_aging') %></h1>
+  <p class="text-sm text-gray-500 mt-1"><%= t('reports.receivables_subtitle') %></p>
+</div>
+
+<!-- Reports Navigation -->
+<div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
+  <div class="flex flex-wrap gap-2">
+    <a href="/reports" class="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 border border-gray-200">
+      <%= t('reports.overview') %>
+    </a>
+    <a href="/reports/vat" class="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 border border-gray-200">
+      <%= t('reports.vat_report') %>
+    </a>
+    <a href="/reports/receivables" class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-50 text-blue-700 border border-blue-200">
+      <%= t('reports.receivables_aging') %>
+    </a>
+    <a href="/reports/exposure" class="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 border border-gray-200">
+      <%= t('reports.fines_tolls_exposure') %>
+    </a>
+  </div>
+</div>
+
+<!-- Total Receivables Summary -->
+<div class="bg-gradient-to-br from-red-500 to-orange-600 rounded-xl p-6 text-white mb-6">
+  <p class="text-sm text-red-100 mb-2"><%= t('reports.total_receivables') %></p>
+  <p class="text-4xl font-bold ltr-numbers"><%= formatCurrency(totalReceivables) %></p>
+  <p class="text-sm text-red-100 mt-2"><span class="ltr-numbers"><%= receivables.length %></span> <%= t('reports.outstanding_bookings') %></p>
+</div>
+
+<!-- Aging Buckets -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white rounded-xl border-2 border-green-200 p-5">
+    <p class="text-sm font-medium text-green-600"><%= t('reports.aging_current') %></p>
+    <p class="text-3xl font-bold text-green-700 mt-2 ltr-numbers"><%= formatCurrency(aging.current.amount) %></p>
+    <p class="text-xs text-gray-500 mt-1"><span class="ltr-numbers"><%= aging.current.count %></span> <%= t('reports.bookings') %></p>
+    <div class="mt-3 h-2 bg-gray-200 rounded-full overflow-hidden">
+      <div class="h-full bg-green-500" style="width: <%= totalReceivables > 0 ? ((aging.current.amount / totalReceivables) * 100).toFixed(1) : 0 %>%"></div>
+    </div>
+    <p class="text-xs text-gray-400 mt-1 ltr-numbers"><%= totalReceivables > 0 ? ((aging.current.amount / totalReceivables) * 100).toFixed(1) : 0 %>%</p>
+  </div>
+  
+  <div class="bg-white rounded-xl border-2 border-yellow-200 p-5">
+    <p class="text-sm font-medium text-yellow-600"><%= t('reports.aging_30_60') %></p>
+    <p class="text-3xl font-bold text-yellow-700 mt-2 ltr-numbers"><%= formatCurrency(aging.bucket_30.amount) %></p>
+    <p class="text-xs text-gray-500 mt-1"><span class="ltr-numbers"><%= aging.bucket_30.count %></span> <%= t('reports.bookings') %></p>
+    <div class="mt-3 h-2 bg-gray-200 rounded-full overflow-hidden">
+      <div class="h-full bg-yellow-500" style="width: <%= totalReceivables > 0 ? ((aging.bucket_30.amount / totalReceivables) * 100).toFixed(1) : 0 %>%"></div>
+    </div>
+    <p class="text-xs text-gray-400 mt-1 ltr-numbers"><%= totalReceivables > 0 ? ((aging.bucket_30.amount / totalReceivables) * 100).toFixed(1) : 0 %>%</p>
+  </div>
+  
+  <div class="bg-white rounded-xl border-2 border-orange-200 p-5">
+    <p class="text-sm font-medium text-orange-600"><%= t('reports.aging_60_90') %></p>
+    <p class="text-3xl font-bold text-orange-700 mt-2 ltr-numbers"><%= formatCurrency(aging.bucket_60.amount) %></p>
+    <p class="text-xs text-gray-500 mt-1"><span class="ltr-numbers"><%= aging.bucket_60.count %></span> <%= t('reports.bookings') %></p>
+    <div class="mt-3 h-2 bg-gray-200 rounded-full overflow-hidden">
+      <div class="h-full bg-orange-500" style="width: <%= totalReceivables > 0 ? ((aging.bucket_60.amount / totalReceivables) * 100).toFixed(1) : 0 %>%"></div>
+    </div>
+    <p class="text-xs text-gray-400 mt-1 ltr-numbers"><%= totalReceivables > 0 ? ((aging.bucket_60.amount / totalReceivables) * 100).toFixed(1) : 0 %>%</p>
+  </div>
+  
+  <div class="bg-white rounded-xl border-2 border-red-200 p-5">
+    <p class="text-sm font-medium text-red-600"><%= t('reports.aging_90_plus') %></p>
+    <p class="text-3xl font-bold text-red-700 mt-2 ltr-numbers"><%= formatCurrency(aging.bucket_90.amount) %></p>
+    <p class="text-xs text-gray-500 mt-1"><span class="ltr-numbers"><%= aging.bucket_90.count %></span> <%= t('reports.bookings') %></p>
+    <div class="mt-3 h-2 bg-gray-200 rounded-full overflow-hidden">
+      <div class="h-full bg-red-500" style="width: <%= totalReceivables > 0 ? ((aging.bucket_90.amount / totalReceivables) * 100).toFixed(1) : 0 %>%"></div>
+    </div>
+    <p class="text-xs text-gray-400 mt-1 ltr-numbers"><%= totalReceivables > 0 ? ((aging.bucket_90.amount / totalReceivables) * 100).toFixed(1) : 0 %>%</p>
+  </div>
+</div>
+
+<!-- Outstanding Receivables Table -->
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-200">
+    <h2 class="text-lg font-semibold text-gray-900"><%= t('reports.outstanding_details') %></h2>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.booking') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.customer') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.vehicle') %></th>
+          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('reports.total_charges') %></th>
+          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('bookings.deposit') %></th>
+          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('bookings.balance_due') %></th>
+          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('reports.days_overdue') %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% if (receivables.length === 0) { %>
+          <tr>
+            <td colspan="7" class="px-5 py-8 text-center text-gray-500"><%= t('reports.no_outstanding_receivables') %></td>
+          </tr>
+        <% } else { %>
+          <% receivables.forEach(r => { 
+            const daysOverdue = Math.round(r.days_overdue || 0);
+            let statusColor = 'text-green-600';
+            if (daysOverdue > 90) statusColor = 'text-red-600 font-bold';
+            else if (daysOverdue > 60) statusColor = 'text-orange-600 font-semibold';
+            else if (daysOverdue > 30) statusColor = 'text-yellow-600';
+          %>
+            <tr class="hover:bg-gray-50">
+              <td class="px-5 py-4 text-sm font-medium text-blue-600">
+                <a href="/booking/<%= r.id %>" class="hover:underline">#<%= r.id %></a>
+              </td>
+              <td class="px-5 py-4 text-sm text-gray-900">
+                <%= r.customer_name %><br>
+                <span class="text-xs text-gray-500"><%= r.customer_phone %></span>
+              </td>
+              <td class="px-5 py-4 text-sm text-gray-600"><%= r.vehicle %></td>
+              <td class="px-5 py-4 text-sm text-gray-900 text-right ltr-numbers">
+                <%= formatCurrency(r.total_price + r.extra_km_charged + r.refuel_charged + r.toll_charges) %>
+              </td>
+              <td class="px-5 py-4 text-sm text-green-600 text-right ltr-numbers"><%= formatCurrency(r.deposit_amount) %></td>
+              <td class="px-5 py-4 text-sm font-bold text-red-600 text-right ltr-numbers"><%= formatCurrency(r.balance_due) %></td>
+              <td class="px-5 py-4 text-sm <%= statusColor %> text-right ltr-numbers"><%= daysOverdue %> <%= t('reports.days') %></td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

@@ -5,7 +5,7 @@
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
     </svg>
-    Back to Fines
+    <%= t('fines.back_to_fines') %>
   </a>
   <h1 class="text-2xl font-semibold text-gray-900"><%= title %></h1>
 </div>
@@ -14,9 +14,9 @@
   <form method="POST" action="<%= fine && fine.id ? '/fines/' + fine.id : '/fines' %>" class="p-6 space-y-4">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Customer <span class="text-red-500">*</span></label>
+        <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('common.customer') %> <span class="text-red-500">*</span></label>
         <select name="customer_id" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-customer">
-          <option value="">Select a customer</option>
+          <option value=""><%= t('common.select_customer') %></option>
           <% customers.forEach(c => { %>
             <option value="<%= c.id %>" <%= fine && fine.customer_id == c.id ? 'selected' : '' %>>
               <%= c.display_name || c.full_name || c.name %> (<%= c.phone %>)
@@ -25,9 +25,9 @@
         </select>
       </div>
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle <span class="text-red-500">*</span></label>
+        <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('common.vehicle') %> <span class="text-red-500">*</span></label>
         <select name="car_id" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-car">
-          <option value="">Select a vehicle</option>
+          <option value=""><%= t('common.select_vehicle') %></option>
           <% cars.forEach(car => { %>
             <option value="<%= car.id %>" <%= fine && fine.car_id == car.id ? 'selected' : '' %>>
               <%= car.brand %> <%= car.model %> (<%= car.plate_number %>)
@@ -39,9 +39,9 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Linked Booking</label>
+        <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('fines.linked_booking') %></label>
         <select name="booking_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-booking">
-          <option value="">No booking linked</option>
+          <option value=""><%= t('fines.no_booking_linked') %></option>
           <% bookings.forEach(b => { %>
             <option value="<%= b.id %>" <%= fine && fine.booking_id == b.id ? 'selected' : '' %>>
               #<%= b.id %> - <%= b.customer_name %> (<%= b.plate_number %>)
@@ -50,29 +50,29 @@
         </select>
       </div>
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Fine Type <span class="text-red-500">*</span></label>
-        <input type="text" name="fine_type" value="<%= fine ? fine.fine_type : '' %>" required placeholder="e.g., Speeding, Parking" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-fine-type">
+        <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('fines.fine_type') %> <span class="text-red-500">*</span></label>
+        <input type="text" name="fine_type" value="<%= fine ? fine.fine_type : '' %>" required placeholder="<%= t('fines.fine_type_placeholder') %>" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-fine-type">
       </div>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Authority Name</label>
-        <input type="text" name="authority_name" value="<%= fine ? fine.authority_name : '' %>" placeholder="e.g., Traffic Police" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-authority">
+        <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('fines.authority_name') %></label>
+        <input type="text" name="authority_name" value="<%= fine ? fine.authority_name : '' %>" placeholder="<%= t('fines.authority_placeholder') %>" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-authority">
       </div>
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Fine Date</label>
+        <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('fines.fine_date') %></label>
         <input type="date" name="fine_date" value="<%= fine ? fine.fine_date : '' %>" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-fine-date">
       </div>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Amount (AED) <span class="text-red-500">*</span></label>
+        <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('fines.amount_aed') %> <span class="text-red-500">*</span></label>
         <input type="number" step="0.01" name="amount" value="<%= fine ? fine.amount : '' %>" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-amount">
       </div>
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+        <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('common.status') %></label>
         <select name="status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-status">
           <% statuses.forEach(s => { %>
             <option value="<%= s %>" <%= fine && fine.status === s ? 'selected' : '' %>><%= s %></option>
@@ -82,13 +82,13 @@
     </div>
 
     <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">Document URL</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('fines.document_url') %></label>
       <input type="url" name="document_url" value="<%= fine ? fine.document_url : '' %>" placeholder="https://..." class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-document-url">
     </div>
 
     <div class="flex items-center gap-3 pt-4 border-t border-gray-200">
-      <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save"><%= fine && fine.id ? 'Update Fine' : 'Create Fine' %></button>
-      <a href="/fines" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-cancel">Cancel</a>
+      <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save"><%= fine && fine.id ? t('fines.update_fine') : t('fines.create_fine') %></button>
+      <a href="/fines" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-cancel"><%= t('common.cancel') %></a>
     </div>
   </form>
 </div>

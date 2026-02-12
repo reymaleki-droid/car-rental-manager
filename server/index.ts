@@ -8,11 +8,22 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { PNG } from "pngjs";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Handle both ESM and CJS environments
+let __filename: string;
+let __dirname: string;
 
-// Load translations
-const localesPath = path.join(__dirname, "..", "src", "locales");
+if (typeof import.meta !== 'undefined' && import.meta.url) {
+  // ESM environment
+  __filename = fileURLToPath(import.meta.url);
+  __dirname = path.dirname(__filename);
+} else {
+  // CJS environment - fallback to process.cwd()
+  __dirname = process.cwd();
+  __filename = path.join(__dirname, 'index.cjs');
+}
+
+// Load translations - always relative to project root
+const localesPath = path.join(process.cwd(), "src", "locales");
 const defaultLocale = 'en';
 const translations: Record<string, any> = {};
 
@@ -21,6 +32,7 @@ try {
   const arPath = path.join(localesPath, "ar.json");
   if (fs.existsSync(enPath)) translations.en = JSON.parse(fs.readFileSync(enPath, 'utf-8'));
   if (fs.existsSync(arPath)) translations.ar = JSON.parse(fs.readFileSync(arPath, 'utf-8'));
+  console.log(`Translations loaded from: ${localesPath}`);
 } catch (err) {
   console.log("Translations not loaded:", err);
   translations.en = {};
@@ -45,9 +57,13 @@ const app = express();
 const PORT = parseInt(process.env.PORT || "5000", 10);
 const JWT_SECRET = process.env.JWT_SECRET || "rentcar-secret-key-change-in-production";
 
-const dbPath = path.join(__dirname, "..", "rentcar.db");
+// Database path - configurable for Docker deployment
+const dbPath = process.env.DATABASE_PATH || path.join(__dirname, "..", "rentcar.db");
 const db = new Database(dbPath);
 db.pragma("foreign_keys = ON");
+db.pragma("encoding = 'UTF-8'");
+console.log(`Database initialized at: ${dbPath}`);
+console.log(`Database encoding: UTF-8`);
 
 function runMigrations() {
   const addColumnIfMissing = (table: string, column: string, type: string, defaultValue?: string) => {
@@ -89,6 +105,10 @@ function runMigrations() {
   addColumnIfMissing('customers', 'license_expiry', 'DATE', 'NULL');
   addColumnIfMissing('customers', 'passport_number', 'TEXT', 'NULL');
   addColumnIfMissing('customers', 'passport_expiry', 'DATE', 'NULL');
+  addColumnIfMissing('customers', 'emirates_id_number', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'emirates_id_expiry', 'DATE', 'NULL');
+  addColumnIfMissing('customers', 'residency_status', 'TEXT', 'NULL');
+  addColumnIfMissing('customers', 'license_type', 'TEXT', 'NULL');
   addColumnIfMissing('customers', 'nationality', 'TEXT', 'NULL');
   addColumnIfMissing('customers', 'date_of_birth', 'DATE', 'NULL');
   addColumnIfMissing('customers', 'address', 'TEXT', 'NULL');
@@ -122,6 +142,11 @@ function runMigrations() {
   addColumnIfMissing('bookings', 'tax_amount', 'REAL', '0');
   addColumnIfMissing('bookings', 'deposit_amount', 'REAL', '0');
   addColumnIfMissing('bookings', 'deposit_status', 'TEXT', "'pending'");
+  addColumnIfMissing('bookings', 'insurance_package', 'TEXT', "'BASIC'");
+  addColumnIfMissing('bookings', 'excess_amount', 'REAL', '0');
+  addColumnIfMissing('bookings', 'extra_km_charge', 'REAL', '0');
+  addColumnIfMissing('bookings', 'refuel_charge', 'REAL', '0');
+  addColumnIfMissing('bookings', 'toll_charges', 'REAL', '0');
   addColumnIfMissing('bookings', 'payment_status', 'TEXT', "'pending'");
   addColumnIfMissing('bookings', 'amount_paid', 'REAL', '0');
   addColumnIfMissing('bookings', 'balance_due', 'REAL', '0');
@@ -358,8 +383,12 @@ function initializeDatabase() {
       license_number TEXT NOT NULL,
       license_country TEXT,
       license_expiry DATE,
+      license_type TEXT,
       passport_number TEXT,
       passport_expiry DATE,
+      emirates_id_number TEXT,
+      emirates_id_expiry DATE,
+      residency_status TEXT,
       nationality TEXT,
       date_of_birth DATE,
       address TEXT,
@@ -655,6 +684,11 @@ function initializeDatabase() {
       total_price REAL NOT NULL,
       deposit_amount REAL DEFAULT 0,
       deposit_status TEXT DEFAULT 'pending',
+      insurance_package TEXT DEFAULT 'BASIC',
+      excess_amount REAL DEFAULT 0,
+      extra_km_charge REAL DEFAULT 0,
+      refuel_charge REAL DEFAULT 0,
+      toll_charges REAL DEFAULT 0,
       payment_status TEXT DEFAULT 'pending',
       amount_paid REAL DEFAULT 0,
       balance_due REAL DEFAULT 0,
@@ -806,6 +840,24 @@ function initializeDatabase() {
       FOREIGN KEY (car_id) REFERENCES cars(id)
     );
 
+    CREATE TABLE IF NOT EXISTS tolls (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      booking_id INTEGER,
+      car_id INTEGER NOT NULL,
+      toll_date DATE NOT NULL,
+      gate_name TEXT,
+      amount REAL NOT NULL,
+      toll_type TEXT DEFAULT 'SALIK',
+      description TEXT,
+      status TEXT DEFAULT 'PENDING',
+      charged_to_customer INTEGER DEFAULT 1,
+      payment_date DATE,
+      created_by INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (booking_id) REFERENCES bookings(id),
+      FOREIGN KEY (car_id) REFERENCES cars(id)
+    );
+
     -- ==================== GPS & TELEMATICS (PREPARATION) ====================
     
     CREATE TABLE IF NOT EXISTS gps_devices (
@@ -953,6 +1005,8 @@ function initializeDatabase() {
       { key: 'default_timezone', value: 'Asia/Dubai', category: 'general' },
       { key: 'tax_rate', value: '5', category: 'finance' },
       { key: 'deposit_percentage', value: '20', category: 'finance' },
+      { key: 'extra_km_rate', value: '1.5', category: 'finance' },
+      { key: 'refuel_fee', value: '50', category: 'finance' },
       { key: 'fine_surcharge_days', value: '14', category: 'fines' },
       { key: 'fine_surcharge_percent', value: '25', category: 'fines' },
       { key: 'booking_auto_cancel_hours', value: '24', category: 'bookings' },
@@ -1187,14 +1241,52 @@ runMigrations();
 initializeDatabase();
 
 app.set("view engine", "ejs");
-app.set("views", path.join(__dirname, "..", "src", "views"));
+// Views are always relative to project root
+const viewsPath = path.join(process.cwd(), "src", "views");
+app.set("views", viewsPath);
+console.log(`Views directory: ${viewsPath}`);
 
 // Make translation function available to all EJS templates
 app.locals.supportedLocales = ['en', 'ar'];
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Enable UTF-8 encoding
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(cookieParser());
+
+// Set UTF-8 charset for all responses
+app.use((req: any, res: any, next: any) => {
+  const originalRender = res.render;
+  const originalJson = res.json;
+  
+  // Ensure UTF-8 for HTML responses
+  res.render = function(view: string, options?: any, callback?: any) {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return originalRender.call(this, view, options, callback);
+  };
+  
+  // Ensure UTF-8 for JSON responses
+  res.json = function(obj: any) {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    return originalJson.call(this, obj);
+  };
+  
+  next();
+});
+// PWA: Cache-Control headers for specific PWA assets
+app.use('/sw.js', (req: any, res: any, next: any) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Content-Type', 'application/javascript');
+  next();
+});
+app.use('/manifest.json', (req: any, res: any, next: any) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  next();
+});
+app.use('/icons', (req: any, res: any, next: any) => {
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  next();
+});
 app.use(express.static(path.join(__dirname, "..", "src", "public")));
 
 // Locale selection middleware - uses ?lang query param, lang cookie, or Accept-Language header
@@ -1224,6 +1316,39 @@ app.use((req: any, res: any, next: any) => {
   // Create a locale-bound translation function for this request
   res.locals.t = (key: string) => t(key, locale);
   
+  // Add formatting helper functions
+  res.locals.formatCurrency = (amount: number) => {
+    const localeMap: Record<string, string> = { en: 'en-AE', ar: 'ar-AE' };
+    return new Intl.NumberFormat(localeMap[locale] || 'en-AE', { 
+      style: 'currency', 
+      currency: 'AED', 
+      minimumFractionDigits: 0, 
+      maximumFractionDigits: 0 
+    }).format(amount || 0);
+  };
+  
+  res.locals.formatDate = (dateStr: string | Date) => {
+    if (!dateStr) return '';
+    const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+    if (isNaN(date.getTime())) return '';
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+  
+  res.locals.formatDateTime = (dateStr: string | Date) => {
+    if (!dateStr) return '';
+    const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+    if (isNaN(date.getTime())) return '';
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${day}/${month}/${year} ${hours}:${minutes}`;
+  };
+  
   next();
 });
 
@@ -1240,54 +1365,59 @@ function getCategories(): string[] {
   return rows.map((r: any) => r.category);
 }
 
-function generateContract(booking: any, customer: any, car: any, branch: any) {
-  const startDate = new Date(booking.start_datetime).toLocaleDateString();
-  const endDate = new Date(booking.end_datetime).toLocaleDateString();
-  const generatedDate = new Date().toLocaleDateString();
+function formatDateTime(date: Date): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${day}/${month}/${year} ${hours}:${minutes}`;
+}
+
+function generateContract(booking: any, customer: any, car: any, branch: any, locale: string = 'en', bilingual: boolean = false) {
+  const isRTL = locale === 'ar';
+  const templateName = bilingual ? 'contract_bilingual' : 'contract';
   
-  return `
-    <div style="font-family: 'Inter', sans-serif; max-width: 800px; margin: 0 auto; padding: 2rem; border: 1px solid #e5e7eb; border-radius: 8px;">
-      <div style="text-align: center; margin-bottom: 2rem; border-bottom: 2px solid #2563eb; padding-bottom: 1rem;">
-        <h1 style="color: #1f2937; margin: 0;">RentOS</h1>
-        <h2 style="color: #6b7280; margin: 0.5rem 0; font-weight: normal;">Car Rental Agreement</h2>
-        <p style="color: #9ca3af; margin: 0;">Contract #${booking.id}</p>
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
-        <div>
-          <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem;">Customer Information</h3>
-          <p><strong>Name:</strong> ${customer?.full_name || 'N/A'}</p>
-          <p><strong>Phone:</strong> ${customer?.phone || 'N/A'}</p>
-          <p><strong>Email:</strong> ${customer?.email || 'N/A'}</p>
-          <p><strong>License:</strong> ${customer?.license_number || 'N/A'}</p>
-        </div>
-        <div>
-          <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem;">Vehicle Information</h3>
-          <p><strong>Vehicle:</strong> ${car?.brand || ''} ${car?.model || ''}</p>
-          <p><strong>Year:</strong> ${car?.year || 'N/A'}</p>
-          <p><strong>Plate Number:</strong> ${car?.plate_number || 'N/A'}</p>
-          <p><strong>Category:</strong> ${car?.category || 'N/A'}</p>
-        </div>
-      </div>
-      ${branch ? `<div style="margin-bottom: 2rem;"><h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem;">Branch</h3><p>${branch.name} (${branch.code}) - ${branch.city}</p></div>` : ''}
-      <div style="margin-bottom: 2rem;">
-        <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem;">Rental Details</h3>
-        <p><strong>Rental Period:</strong> ${startDate} to ${endDate}</p>
-        <p><strong>Pickup:</strong> ${booking.pickup_location || 'N/A'}</p>
-        <p><strong>Dropoff:</strong> ${booking.dropoff_location || 'N/A'}</p>
-      </div>
-      <div style="margin-bottom: 2rem; background: #f9fafb; padding: 1rem; border-radius: 8px;">
-        <h3 style="color: #374151; margin-top: 0;">Payment</h3>
-        <p><strong>Daily Rate:</strong> $${(booking.base_daily_price || 0).toFixed(2)}</p>
-        <p><strong>Total:</strong> $${(booking.total_price || 0).toFixed(2)}</p>
-        <p><strong>Deposit:</strong> $${(booking.deposit_amount || 0).toFixed(2)}</p>
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #e5e7eb;">
-        <div><p><strong>Customer Signature:</strong></p><div style="border-bottom: 1px solid #9ca3af; margin-top: 2rem;"></div></div>
-        <div><p><strong>Agent Signature:</strong></p><div style="border-bottom: 1px solid #9ca3af; margin-top: 2rem;"></div></div>
-      </div>
-      <div style="text-align: center; margin-top: 2rem; color: #9ca3af; font-size: 0.75rem;">Generated on ${generatedDate} | RentOS v2</div>
-    </div>
-  `;
+  // Helper functions for the template
+  const formatCurrency = (amount: number) => {
+    const localeMap: Record<string, string> = { en: 'en-AE', ar: 'ar-AE' };
+    return new Intl.NumberFormat(localeMap[locale] || 'en-AE', { style: 'currency', currency: 'AED', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
+  };
+  
+  const formatDate = (date: Date) => {
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+  
+  const t = (key: string) => {
+    const translations: Record<string, any> = locale === 'ar' ? require('../src/locales/ar.json') : require('../src/locales/en.json');
+    const keys = key.split('.');
+    let value: any = translations;
+    for (const k of keys) {
+      value = value?.[k];
+      if (value === undefined) return key;
+    }
+    return value || key;
+  };
+  
+  try {
+    return ejs.render(fs.readFileSync(path.join(__dirname, '../src/views', `${templateName}.ejs`), 'utf8'), {
+      booking,
+      customer,
+      car,
+      branch,
+      isRTL,
+      formatCurrency,
+      formatDate,
+      t
+    });
+  } catch (error) {
+    console.error('Contract generation error:', error);
+    // Fallback to simple HTML
+    return `<div style="padding: 2rem;"><h1>Contract #${booking.id}</h1><p>Customer: ${customer?.full_name}</p><p>Vehicle: ${car?.brand} ${car?.model}</p><p>Total: ${formatCurrency(booking.total_price || 0)}</p></div>`;
+  }
 }
 
 // API Routes
@@ -1317,7 +1447,30 @@ app.post("/login", (req, res) => {
   res.redirect("/dashboard");
 });
 
-app.get("/logout", (req, res) => { res.clearCookie("token"); res.redirect("/login"); });
+app.get("/logout", (req, res) => {
+  res.clearCookie("token");
+  // PWA: serve a page that clears caches/IndexedDB before redirecting
+  res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Logging out...</title></head><body>
+    <script>
+      (async function() {
+        try {
+          // Clear PWA caches
+          var names = await caches.keys();
+          await Promise.all(names.filter(function(n){return n.startsWith('pwa-')}).map(function(n){return caches.delete(n)}));
+          // Clear sync queue
+          indexedDB.deleteDatabase('pwa-sync-queue');
+          // Notify SW to clear
+          if ('BroadcastChannel' in window) {
+            var ch = new BroadcastChannel('pwa-channel');
+            ch.postMessage({ type: 'clear-all' });
+          }
+        } catch(e) {}
+        window.location.href = '/login';
+      })();
+    </script>
+    <noscript><meta http-equiv="refresh" content="0;url=/login"></noscript>
+  </body></html>`);
+});
 app.get("/", (req, res) => res.redirect("/dashboard"));
 
 // Dashboard
@@ -1752,8 +1905,18 @@ app.get("/customers", authenticateToken, requirePermission('customers.view'), (r
 
 app.post("/customers/add", authenticateToken, requirePermission('customers.create'), (req, res) => {
   try {
-    const { full_name, phone, email, license_number, license_country, document_url, risk_score, tags } = req.body;
-    const result = db.prepare("INSERT INTO customers (full_name, phone, email, license_number, license_country, document_url, risk_score, tags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(full_name, phone, email || null, license_number, license_country || null, document_url || null, parseInt(risk_score) || 0, tags || null);
+    const { full_name, phone, email, license_number, license_country, license_expiry, license_type, 
+            emirates_id_number, emirates_id_expiry, residency_status, passport_number, passport_expiry, 
+            document_url, risk_score, tags } = req.body;
+    const result = db.prepare(`INSERT INTO customers (
+      full_name, phone, email, license_number, license_country, license_expiry, license_type,
+      emirates_id_number, emirates_id_expiry, residency_status, passport_number, passport_expiry,
+      document_url, risk_score, tags
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      full_name, phone, email || null, license_number, license_country || null, license_expiry || null, license_type || null,
+      emirates_id_number || null, emirates_id_expiry || null, residency_status || null, passport_number || null, passport_expiry || null,
+      document_url || null, parseInt(risk_score) || 0, tags || null
+    );
     logAudit(req.admin.id, 'create', 'customer', result.lastInsertRowid as number, null, { full_name, email, tags }, req);
     res.redirect("/customers?success=Customer added");
   } catch (error: any) {
@@ -1807,6 +1970,42 @@ app.post("/bookings/add", authenticateToken, requirePermission('bookings.create'
   try {
     const { branch_id, customer_id, car_id, start_datetime, end_datetime, pickup_location, dropoff_location, total_price, deposit_amount, force_overlap } = req.body;
     
+    // Validate customer documents before booking
+    const customer = db.prepare("SELECT * FROM customers WHERE id = ?").get(customer_id) as any;
+    if (!customer) {
+      return res.redirect("/bookings?error=" + encodeURIComponent("Customer not found"));
+    }
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Check Emirates ID expiry
+    if (customer.emirates_id_expiry) {
+      const emiratesIdExpiry = new Date(customer.emirates_id_expiry);
+      if (emiratesIdExpiry < today) {
+        const t = req.t || ((key: string) => key);
+        return res.redirect("/bookings?error=" + encodeURIComponent(t('errors.emirates_id_expired')));
+      }
+    }
+    
+    // Check passport expiry
+    if (customer.passport_expiry) {
+      const passportExpiry = new Date(customer.passport_expiry);
+      if (passportExpiry < today) {
+        const t = req.t || ((key: string) => key);
+        return res.redirect("/bookings?error=" + encodeURIComponent(t('errors.passport_expired')));
+      }
+    }
+    
+    // Check license expiry
+    if (customer.license_expiry) {
+      const licenseExpiry = new Date(customer.license_expiry);
+      if (licenseExpiry < today) {
+        const t = req.t || ((key: string) => key);
+        return res.redirect("/bookings?error=" + encodeURIComponent(t('errors.license_expired')));
+      }
+    }
+    
     // Check for overlapping bookings unless force_overlap is set
     if (!force_overlap) {
       const overlapping = db.prepare(`SELECT b.id, c.full_name as customer_name FROM bookings b 
@@ -1823,16 +2022,30 @@ app.post("/bookings/add", authenticateToken, requirePermission('bookings.create'
     }
     
     const car = db.prepare("SELECT * FROM cars WHERE id = ?").get(car_id) as any;
-    const result = db.prepare("INSERT INTO bookings (branch_id, customer_id, car_id, start_datetime, end_datetime, pickup_location, dropoff_location, base_daily_price, total_price, deposit_amount, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')").run(branch_id || car?.branch_id || null, customer_id, car_id, start_datetime, end_datetime, pickup_location || null, dropoff_location || null, car?.daily_price || 0, parseFloat(total_price), parseFloat(deposit_amount) || 0);
+    
+    // Calculate subtotal and tax
+    const taxRateSetting = db.prepare("SELECT value FROM settings WHERE key = 'tax_rate'").get() as any;
+    const taxRate = taxRateSetting ? parseFloat(taxRateSetting.value) : 5;
+    const totalPriceFloat = parseFloat(total_price);
+    const subtotal = totalPriceFloat / (1 + taxRate / 100);
+    const taxAmount = totalPriceFloat - subtotal;
+    
+    // Get insurance excess amount from settings
+    const insurancePackage = req.body.insurance_package || 'BASIC';
+    const excessSettingKey = insurancePackage === 'PREMIUM' ? 'premium_insurance_excess' : 'basic_insurance_excess';
+    const excessSetting = db.prepare("SELECT value FROM settings WHERE key = ?").get(excessSettingKey) as any;
+    const excessAmount = excessSetting ? parseFloat(excessSetting.value) : (insurancePackage === 'PREMIUM' ? 1000 : 3000);
+    
+    const result = db.prepare("INSERT INTO bookings (branch_id, customer_id, car_id, start_datetime, end_datetime, pickup_location, dropoff_location, base_daily_price, subtotal, tax_amount, total_price, deposit_amount, insurance_package, excess_amount, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')").run(branch_id || car?.branch_id || null, customer_id, car_id, start_datetime, end_datetime, pickup_location || null, dropoff_location || null, car?.daily_price || 0, subtotal, taxAmount, totalPriceFloat, parseFloat(deposit_amount) || 0, insurancePackage, excessAmount);
     db.prepare("UPDATE cars SET status = 'BOOKED' WHERE id = ?").run(car_id);
     
     // Update customer stats
-    db.prepare("UPDATE customers SET total_bookings = total_bookings + 1, total_revenue = total_revenue + ? WHERE id = ?").run(parseFloat(total_price) || 0, customer_id);
+    db.prepare("UPDATE customers SET total_bookings = total_bookings + 1, total_revenue = total_revenue + ? WHERE id = ?").run(totalPriceFloat || 0, customer_id);
     
     const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(result.lastInsertRowid) as any;
-    const customer = db.prepare("SELECT * FROM customers WHERE id = ?").get(customer_id) as any;
     const branch = branch_id ? db.prepare("SELECT * FROM branches WHERE id = ?").get(branch_id) as any : null;
-    const contract = generateContract(booking, customer, car, branch);
+    const locale = (req as any).locale || 'en';
+    const contract = generateContract(booking, customer, car, branch, locale, false);
     db.prepare("UPDATE bookings SET contract_html = ? WHERE id = ?").run(contract, result.lastInsertRowid);
     logAudit(req.admin.id, 'create', 'booking', result.lastInsertRowid as number, null, { customer_id, car_id }, req);
     
@@ -1854,7 +2067,9 @@ app.get("/booking/:id", authenticateToken, requirePermission('bookings.view'), (
   if (!booking) return res.redirect("/bookings?error=Booking not found");
   const damages = db.prepare("SELECT * FROM damages WHERE booking_id = ? ORDER BY created_at DESC").all(req.params.id);
   const fines = db.prepare("SELECT * FROM fines WHERE booking_id = ? ORDER BY created_at DESC").all(req.params.id);
-  res.render("booking_detail", { active: 'bookings', booking, damages, fines, statuses: BOOKING_STATUSES, success: req.query.success, error: req.query.error });
+  const tolls = db.prepare("SELECT * FROM tolls WHERE booking_id = ? ORDER BY toll_date DESC").all(req.params.id);
+  const tollTotal = tolls.reduce((sum: number, toll: any) => toll.status !== 'WAIVED' ? sum + toll.amount : sum, 0);
+  res.render("booking_detail", { active: 'bookings', booking, damages, fines, tolls, tollTotal, statuses: BOOKING_STATUSES, success: req.query.success, error: req.query.error });
 });
 
 app.post("/booking/:id/status", authenticateToken, requirePermission('bookings.status'), (req, res) => {
@@ -1892,7 +2107,8 @@ app.post("/booking/:id/generate-contract", authenticateToken, requirePermission(
     const customer = db.prepare("SELECT * FROM customers WHERE id = ?").get(booking.customer_id) as any;
     const car = db.prepare("SELECT * FROM cars WHERE id = ?").get(booking.car_id) as any;
     const branch = booking.branch_id ? db.prepare("SELECT * FROM branches WHERE id = ?").get(booking.branch_id) as any : null;
-    const contract = generateContract(booking, customer, car, branch);
+    const locale = (req as any).locale || 'en';
+    const contract = generateContract(booking, customer, car, branch, locale, false);
     db.prepare("UPDATE bookings SET contract_html = ? WHERE id = ?").run(contract, req.params.id);
     res.redirect("/booking/" + req.params.id + "?success=Contract generated");
   } catch (error: any) {
@@ -1997,7 +2213,7 @@ app.get("/booking/:id/download-contract", authenticateToken, requirePermission('
         <img src="${booking.signature_data}" alt="Customer Signature" style="max-width: 300px; height: auto; border: 1px solid #e5e7eb;"/>
         <p style="margin: 10px 0 0 0; font-size: 12px; color: #6b7280;">
           Signed by: ${booking.signed_by || 'Customer'}<br/>
-          Date: ${new Date(booking.signed_at).toLocaleString()}${booking.witnessed_by ? `<br/>Witnessed by: ${booking.witnessed_by}` : ''}
+          Date: ${formatDateTime(new Date(booking.signed_at))}${booking.witnessed_by ? `<br/>Witnessed by: ${booking.witnessed_by}` : ''}
         </p>
       </div>
     ` : '';
@@ -2017,7 +2233,7 @@ app.get("/booking/:id/download-contract", authenticateToken, requirePermission('
         ${booking.contract_html}
         ${signatureSection}
         <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; font-size: 11px; color: #9ca3af; text-align: center;">
-          Generated on ${new Date().toLocaleString()} | Contract ID: ${booking.id}
+          Generated on ${formatDateTime(new Date())} | Contract ID: ${booking.id}
         </div>
       </body>
       </html>
@@ -2478,6 +2694,52 @@ app.post("/inspections/:id", authenticateToken, requirePermission('fleet.view'),
 
 app.post("/inspections/:id/complete", authenticateToken, requirePermission('fleet.view'), (req, res) => {
   try {
+    const inspection = db.prepare("SELECT * FROM inspections WHERE id = ?").get(req.params.id) as any;
+    
+    if (!inspection) {
+      return res.redirect("/inspections?error=Inspection not found");
+    }
+    
+    // If this is a return inspection with a booking, calculate operational charges
+    if (inspection.booking_id && inspection.inspection_type === 'RETURN') {
+      const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(inspection.booking_id) as any;
+      
+      if (booking) {
+        // Get pickup inspection
+        const pickupInspection = db.prepare("SELECT * FROM inspections WHERE booking_id = ? AND inspection_type = 'PICKUP' ORDER BY created_at ASC LIMIT 1").get(inspection.booking_id) as any;
+        
+        let extraKmCharged = 0;
+        let refuelCharged = 0;
+        
+        // Calculate extra km charge
+        if (pickupInspection && inspection.odometer_reading && pickupInspection.odometer_reading) {
+          const totalDays = Math.ceil((new Date(booking.end_datetime).getTime() - new Date(booking.start_datetime).getTime()) / (1000 * 60 * 60 * 24));
+          const allowedKm = totalDays * 200; // 200 km per day standard
+          const actualKm = inspection.odometer_reading - pickupInspection.odometer_reading;
+          const extraKm = Math.max(0, actualKm - allowedKm);
+          
+          if (extraKm > 0) {
+            const extraKmRateSetting = db.prepare("SELECT value FROM settings WHERE key = 'extra_km_rate'").get() as any;
+            const extraKmRate = extraKmRateSetting ? parseFloat(extraKmRateSetting.value) : 1.5;
+            extraKmCharged = extraKm * extraKmRate;
+          }
+        }
+        
+        // Calculate refuel charge
+        if (pickupInspection && inspection.fuel_level !== null && pickupInspection.fuel_level !== null) {
+          if (inspection.fuel_level < pickupInspection.fuel_level) {
+            const refuelFeeSetting = db.prepare("SELECT value FROM settings WHERE key = 'refuel_fee'").get() as any;
+            refuelCharged = refuelFeeSetting ? parseFloat(refuelFeeSetting.value) : 150;
+          }
+        }
+        
+        // Update booking with operational charges
+        if (extraKmCharged > 0 || refuelCharged > 0) {
+          db.prepare("UPDATE bookings SET extra_km_charged = ?, refuel_charged = ? WHERE id = ?").run(extraKmCharged, refuelCharged, inspection.booking_id);
+        }
+      }
+    }
+    
     db.prepare("UPDATE inspections SET status = 'completed' WHERE id = ?").run(req.params.id);
     logAudit(db, (req as any).admin?.id, 'update', 'inspection', req.params.id, { status: 'pending' }, { status: 'completed' }, req.ip);
     res.redirect("/inspections/" + req.params.id + "?success=Inspection completed");
@@ -2664,6 +2926,212 @@ app.post("/fines/:id/delete", authenticateToken, requirePermission('fines.delete
     res.redirect("/fines?success=Fine deleted");
   } catch (error: any) {
     res.redirect("/fines?error=" + encodeURIComponent(error.message));
+  }
+});
+
+// Tolls / Salik Management
+app.get("/tolls", authenticateToken, requirePermission('tolls.view'), (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(10, parseInt(req.query.limit as string) || 25));
+  const offset = (page - 1) * limit;
+  const booking_id = (req.query.booking_id as string) || '';
+  const car_id = (req.query.car_id as string) || '';
+  const status = (req.query.status as string) || '';
+  const date_from = (req.query.date_from as string) || '';
+  const date_to = (req.query.date_to as string) || '';
+  const sortBy = (req.query.sort as string) || 'toll_date';
+  const sortOrder = (req.query.order as string) === 'ASC' ? 'ASC' : 'DESC';
+  
+  let whereClause = "1=1";
+  const params: any[] = [];
+  
+  if (booking_id) { whereClause += " AND t.booking_id = ?"; params.push(parseInt(booking_id)); }
+  if (car_id) { whereClause += " AND t.car_id = ?"; params.push(parseInt(car_id)); }
+  if (status) { whereClause += " AND t.status = ?"; params.push(status); }
+  if (date_from) { whereClause += " AND t.toll_date >= ?"; params.push(date_from); }
+  if (date_to) { whereClause += " AND t.toll_date <= ?"; params.push(date_to); }
+  
+  const total = (db.prepare(`SELECT COUNT(*) as count FROM tolls t WHERE ${whereClause}`).get(...params) as any).count;
+  const totalPages = Math.ceil(total / limit);
+  
+  const validSortColumns = ['toll_date', 'amount', 'status'];
+  const sortColumn = validSortColumns.includes(sortBy) ? sortBy : 'toll_date';
+  
+  const tolls = db.prepare(`
+    SELECT t.*, 
+           car.brand, car.model, car.plate_number,
+           b.id as booking_number, 
+           c.full_name as customer_name
+    FROM tolls t
+    LEFT JOIN cars car ON t.car_id = car.id
+    LEFT JOIN bookings b ON t.booking_id = b.id
+    LEFT JOIN customers c ON b.customer_id = c.id
+    WHERE ${whereClause}
+    ORDER BY t.${sortColumn} ${sortOrder}, t.created_at DESC
+    LIMIT ? OFFSET ?
+  `).all(...params, limit, offset);
+
+  // Fetch bookings and cars for filters
+  const bookings = db.prepare(`
+    SELECT b.id, c.full_name as customer_name, b.car_id
+    FROM bookings b
+    LEFT JOIN customers c ON b.customer_id = c.id
+    WHERE b.status IN ('ACTIVE', 'PENDING', 'COMPLETED')
+    ORDER BY b.id DESC
+    LIMIT 100
+  `).all();
+
+  const cars = db.prepare(`
+    SELECT id, plate_number, brand, model
+    FROM cars
+    WHERE status = 'AVAILABLE' OR status = 'RENTED'
+    ORDER BY plate_number
+  `).all();
+  
+  const pagination = { page, limit, total, totalPages };
+  const filters = { booking_id, car_id, status, date_from, date_to };
+  res.render("tolls", { 
+    active: 'tolls', 
+    tolls, 
+    bookings,
+    cars,
+    filters, 
+    pagination, 
+    sortBy, 
+    sortOrder,
+    query: req.query,
+    hasPermission: (permission: string) => hasPermissionHelper(req.admin, permission)
+  });
+});
+
+app.get("/tolls/new", authenticateToken, requirePermission('tolls.create'), (req, res) => {
+  const bookings = db.prepare(`
+    SELECT b.id, c.full_name as customer_name, b.car_id
+    FROM bookings b
+    LEFT JOIN customers c ON b.customer_id = c.id
+    WHERE b.status IN ('ACTIVE', 'PENDING')
+    ORDER BY b.id DESC
+  `).all();
+
+  const cars = db.prepare(`
+    SELECT id, plate_number, make, model
+    FROM cars
+    WHERE status = 'AVAILABLE' OR status = 'RENTED'
+    ORDER BY plate_number
+  `).all();
+
+  res.render("toll_form", { active: 'tolls', toll: null, bookings, cars });
+});
+
+app.post("/tolls/add", authenticateToken, requirePermission('tolls.create'), (req, res) => {
+  try {
+    const { booking_id, car_id, toll_date, amount, location, description, status } = req.body;
+    
+    if (!car_id || !toll_date || !amount) {
+      return res.redirect("/tolls?error=Missing required fields");
+    }
+
+    const result = db.prepare(`
+      INSERT INTO tolls (booking_id, car_id, toll_date, amount, location, description, status, created_by) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      booking_id || null, 
+      parseInt(car_id), 
+      toll_date, 
+      parseFloat(amount), 
+      location || null, 
+      description || null, 
+      status || 'PENDING', 
+      req.admin.id
+    );
+    
+    logAudit(req.admin.id, 'create', 'toll', result.lastInsertRowid as number, null, { 
+      car_id, 
+      booking_id: booking_id || null,
+      amount, 
+      toll_date, 
+      location 
+    }, req);
+    
+    res.redirect("/tolls?success=Toll charge added successfully");
+  } catch (error: any) {
+    res.redirect("/tolls?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.get("/tolls/:id/edit", authenticateToken, requirePermission('tolls.edit'), (req, res) => {
+  try {
+    const toll = db.prepare("SELECT * FROM tolls WHERE id = ?").get(req.params.id) as any;
+    
+    if (!toll) {
+      return res.status(404).json({ error: "Toll not found" });
+    }
+
+    // Convert date format from dd/mm/yyyy to yyyy-mm-dd for HTML5 date input
+    if (toll.toll_date && /^\d{2}\/\d{2}\/\d{4}/.test(toll.toll_date)) {
+      const [day, month, year] = toll.toll_date.split('/');
+      toll.toll_date = `${year}-${month}-${day}`;
+    }
+
+    res.json(toll);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/tolls/:id", authenticateToken, requirePermission('tolls.edit'), (req, res) => {
+  try {
+    const { booking_id, car_id, toll_date, amount, location, description, status } = req.body;
+    const oldToll = db.prepare("SELECT * FROM tolls WHERE id = ?").get(req.params.id);
+    
+    if (!oldToll) {
+      return res.redirect("/tolls?error=Toll not found");
+    }
+
+    db.prepare(`
+      UPDATE tolls 
+      SET booking_id = ?, car_id = ?, toll_date = ?, amount = ?, location = ?, description = ?, status = ?
+      WHERE id = ?
+    `).run(
+      booking_id || null,
+      parseInt(car_id),
+      toll_date,
+      parseFloat(amount),
+      location || null,
+      description || null,
+      status,
+      req.params.id
+    );
+    
+    logAudit(req.admin.id, 'update', 'toll', parseInt(req.params.id), oldToll, { 
+      car_id, 
+      booking_id: booking_id || null,
+      amount, 
+      toll_date, 
+      location,
+      status 
+    }, req);
+    
+    res.redirect("/tolls?success=Toll updated successfully");
+  } catch (error: any) {
+    res.redirect("/tolls?error=" + encodeURIComponent(error.message));
+  }
+});
+
+app.post("/tolls/:id/delete", authenticateToken, requirePermission('tolls.delete'), (req, res) => {
+  try {
+    const oldToll = db.prepare("SELECT * FROM tolls WHERE id = ?").get(req.params.id);
+    
+    if (!oldToll) {
+      return res.redirect("/tolls?error=Toll not found");
+    }
+
+    db.prepare("DELETE FROM tolls WHERE id = ?").run(req.params.id);
+    
+    logAudit(req.admin.id, 'delete', 'toll', parseInt(req.params.id), oldToll, null, req);
+    res.redirect("/tolls?success=Toll deleted successfully");
+  } catch (error: any) {
+    res.redirect("/tolls?error=" + encodeURIComponent(error.message));
   }
 });
 
@@ -2854,6 +3322,12 @@ app.get("/api/bookings/calculate-price", authenticateToken, requireAPIPermission
   const effectiveDailyRate = dailyRate * (1 - discountPercent / 100);
   const subtotal = effectiveDailyRate * days;
   
+  // Get tax rate from settings (default 5%)
+  const taxRateSetting = db.prepare("SELECT value FROM settings WHERE key = 'tax_rate'").get() as any;
+  const taxRate = taxRateSetting ? parseFloat(taxRateSetting.value) : 5;
+  const taxAmount = subtotal * (taxRate / 100);
+  const totalPrice = subtotal + taxAmount;
+  
   // Calculate suggested deposit (typically 10-20% of total, min 500, or based on category)
   const DEPOSIT_RULES: Record<string, number> = {
     'ECONOMY': 500,
@@ -2867,7 +3341,7 @@ app.get("/api/bookings/calculate-price", authenticateToken, requireAPIPermission
   };
   
   const baseDeposit = DEPOSIT_RULES[car.category] || 1000;
-  const suggestedDeposit = Math.max(baseDeposit, Math.round(subtotal * 0.15)); // 15% of total or category minimum
+  const suggestedDeposit = Math.max(baseDeposit, Math.round(totalPrice * 0.15)); // 15% of total or category minimum
   
   res.json({
     car: { id: car.id, brand: car.brand, model: car.model, plate_number: car.plate_number, category: car.category },
@@ -2876,6 +3350,9 @@ app.get("/api/bookings/calculate-price", authenticateToken, requireAPIPermission
     discount_percent: discountPercent,
     effective_daily_rate: effectiveDailyRate,
     subtotal,
+    tax_rate: taxRate,
+    tax_amount: taxAmount,
+    total_price: totalPrice,
     suggested_deposit: suggestedDeposit,
     rate_source: rateSource
   });
@@ -3294,6 +3771,8 @@ app.get("/reports", authenticateToken, requirePermission('reports.view'), (req, 
   
   const finesStats = db.prepare(`SELECT COUNT(*) as total_fines, COALESCE(SUM(amount), 0) as total_amount, SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END) as pending_count, SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END) as paid_count FROM fines`).get();
   
+  const tollStats = db.prepare(`SELECT COUNT(*) as total_tolls, COALESCE(SUM(amount), 0) as total_amount, SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END) as pending_count, SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END) as paid_count FROM tolls WHERE toll_date >= datetime('now', '-30 days')`).get();
+  
   const maintenanceStats = db.prepare(`SELECT COUNT(*) as total_records, COALESCE(SUM(total_cost), 0) as total_cost, SUM(CASE WHEN status = 'PLANNED' THEN 1 ELSE 0 END) as planned_count, SUM(CASE WHEN status = 'IN_WORKSHOP' THEN 1 ELSE 0 END) as in_workshop_count FROM maintenance`).get();
   
   const fleetStats = db.prepare(`SELECT COUNT(*) as total_cars, SUM(CASE WHEN status = 'AVAILABLE' THEN 1 ELSE 0 END) as available_count, SUM(CASE WHEN status = 'BOOKED' THEN 1 ELSE 0 END) as booked_count, SUM(CASE WHEN status = 'WORKSHOP' THEN 1 ELSE 0 END) as workshop_count, SUM(CASE WHEN status = 'ACCIDENT' THEN 1 ELSE 0 END) as accident_count, SUM(CASE WHEN status = 'IDLE' THEN 1 ELSE 0 END) as idle_count FROM cars`).get();
@@ -3302,7 +3781,208 @@ app.get("/reports", authenticateToken, requirePermission('reports.view'), (req, 
   
   const monthlyRevenue = db.prepare(`SELECT strftime('%Y-%m', created_at) as month, COUNT(*) as booking_count, COALESCE(SUM(total_price), 0) as revenue FROM bookings WHERE status IN ('ACTIVE', 'COMPLETED') AND created_at >= datetime('now', '-6 months') GROUP BY strftime('%Y-%m', created_at) ORDER BY month DESC`).all();
 
-  res.render("reports_overview", { active: 'reports', title: 'Reports', totalRevenue30Days, revenueByBranch, topCarsByRevenue, topCarsByUtilization, finesStats, maintenanceStats, fleetStats, bookingsByStatus, monthlyRevenue });
+  res.render("reports_overview", { active: 'reports', title: 'Reports', totalRevenue30Days, revenueByBranch, topCarsByRevenue, topCarsByUtilization, finesStats, tollStats, maintenanceStats, fleetStats, bookingsByStatus, monthlyRevenue });
+});
+
+// VAT Report
+app.get("/reports/vat", authenticateToken, requirePermission('reports.view'), (req, res) => {
+  const dateFrom = (req.query.date_from as string) || new Date(new Date().setDate(1)).toISOString().split('T')[0]; // First day of current month
+  const dateTo = (req.query.date_to as string) || new Date().toISOString().split('T')[0]; // Today
+  
+  const vatSummary = db.prepare(`
+    SELECT 
+      COUNT(*) as booking_count,
+      COALESCE(SUM(subtotal), 0) as net_revenue,
+      COALESCE(SUM(tax_amount), 0) as vat_amount,
+      COALESCE(SUM(total_price), 0) as gross_revenue
+    FROM bookings 
+    WHERE status IN ('ACTIVE', 'COMPLETED', 'CONFIRMED')
+      AND created_at >= ? 
+      AND created_at <= datetime(?, '+1 day')
+  `).get(dateFrom, dateTo) as any;
+  
+  const vatByMonth = db.prepare(`
+    SELECT 
+      strftime('%Y-%m', created_at) as month,
+      COUNT(*) as booking_count,
+      COALESCE(SUM(subtotal), 0) as net_revenue,
+      COALESCE(SUM(tax_amount), 0) as vat_amount,
+      COALESCE(SUM(total_price), 0) as gross_revenue
+    FROM bookings 
+    WHERE status IN ('ACTIVE', 'COMPLETED', 'CONFIRMED')
+      AND created_at >= datetime('now', '-12 months')
+    GROUP BY strftime('%Y-%m', created_at)
+    ORDER BY month DESC
+  `).all();
+  
+  const taxRateSetting = db.prepare("SELECT value FROM settings WHERE key = 'tax_rate'").get() as any;
+  const taxRate = taxRateSetting ? parseFloat(taxRateSetting.value) : 5;
+  
+  res.render("reports_vat", { 
+    active: 'reports', 
+    title: 'VAT Report', 
+    vatSummary, 
+    vatByMonth, 
+    taxRate,
+    dateFrom, 
+    dateTo 
+  });
+});
+
+// Receivables Aging Report
+app.get("/reports/receivables", authenticateToken, requirePermission('reports.view'), (req, res) => {
+  const today = new Date();
+  
+  // Get bookings with outstanding balances
+  const receivables = db.prepare(`
+    SELECT 
+      b.id,
+      b.created_at,
+      c.full_name as customer_name,
+      c.phone as customer_phone,
+      car.brand || ' ' || car.model as vehicle,
+      b.total_price,
+      b.deposit_amount,
+      COALESCE(b.extra_km_charge, 0) as extra_km_charged,
+      COALESCE(b.refuel_charge, 0) as refuel_charged,
+      (SELECT COALESCE(SUM(amount), 0) FROM tolls WHERE booking_id = b.id AND status != 'WAIVED') as toll_charges,
+      (b.total_price + COALESCE(b.extra_km_charge, 0) + COALESCE(b.refuel_charge, 0) + 
+       (SELECT COALESCE(SUM(amount), 0) FROM tolls WHERE booking_id = b.id AND status != 'WAIVED') - 
+       b.deposit_amount) as balance_due,
+      julianday('now') - julianday(b.end_datetime) as days_overdue
+    FROM bookings b
+    LEFT JOIN customers c ON b.customer_id = c.id
+    LEFT JOIN cars car ON b.car_id = car.id
+    WHERE b.status IN ('ACTIVE', 'COMPLETED')
+      AND (b.total_price + COALESCE(b.extra_km_charge, 0) + COALESCE(b.refuel_charge, 0) + 
+           (SELECT COALESCE(SUM(amount), 0) FROM tolls WHERE booking_id = b.id AND status != 'WAIVED') - 
+           b.deposit_amount) > 0
+    ORDER BY days_overdue DESC
+  `).all() as any[];
+  
+  // Calculate aging buckets
+  const aging = {
+    current: { count: 0, amount: 0 }, // 0-30 days
+    bucket_30: { count: 0, amount: 0 }, // 31-60 days
+    bucket_60: { count: 0, amount: 0 }, // 61-90 days
+    bucket_90: { count: 0, amount: 0 }  // 90+ days
+  };
+  
+  receivables.forEach(r => {
+    const daysOverdue = r.days_overdue || 0;
+    if (daysOverdue <= 30) {
+      aging.current.count++;
+      aging.current.amount += r.balance_due;
+    } else if (daysOverdue <= 60) {
+      aging.bucket_30.count++;
+      aging.bucket_30.amount += r.balance_due;
+    } else if (daysOverdue <= 90) {
+      aging.bucket_60.count++;
+      aging.bucket_60.amount += r.balance_due;
+    } else {
+      aging.bucket_90.count++;
+      aging.bucket_90.amount += r.balance_due;
+    }
+  });
+  
+  const totalReceivables = receivables.reduce((sum, r) => sum + r.balance_due, 0);
+  
+  res.render("reports_receivables", { 
+    active: 'reports', 
+    title: 'Receivables Aging', 
+    receivables, 
+    aging,
+    totalReceivables
+  });
+});
+
+// Fines & Tolls Exposure Report
+app.get("/reports/exposure", authenticateToken, requirePermission('reports.view'), (req, res) => {
+  const finesExposure = db.prepare(`
+    SELECT 
+      COUNT(*) as total_fines,
+      COALESCE(SUM(CASE WHEN status = 'PENDING' THEN amount ELSE 0 END), 0) as pending_amount,
+      COALESCE(SUM(CASE WHEN status = 'PAID' THEN amount ELSE 0 END), 0) as recovered_amount,
+      COALESCE(SUM(CASE WHEN status = 'DISPUTED' THEN amount ELSE 0 END), 0) as disputed_amount,
+      COALESCE(SUM(amount), 0) as total_amount
+    FROM fines
+  `).get() as any;
+  
+  const tollsExposure = db.prepare(`
+    SELECT 
+      COUNT(*) as total_tolls,
+      COALESCE(SUM(CASE WHEN status = 'PENDING' THEN amount ELSE 0 END), 0) as pending_amount,
+      COALESCE(SUM(CASE WHEN status = 'PAID' THEN amount ELSE 0 END), 0) as recovered_amount,
+      COALESCE(SUM(CASE WHEN status = 'WAIVED' THEN amount ELSE 0 END), 0) as waived_amount,
+      COALESCE(SUM(CASE WHEN status = 'DISPUTED' THEN amount ELSE 0 END), 0) as disputed_amount,
+      COALESCE(SUM(amount), 0) as total_amount
+    FROM tolls
+  `).get() as any;
+  
+  const finesByType = db.prepare(`
+    SELECT 
+      fine_type,
+      COUNT(*) as count,
+      COALESCE(SUM(amount), 0) as total_amount,
+      COALESCE(SUM(CASE WHEN status = 'PENDING' THEN amount ELSE 0 END), 0) as pending_amount
+    FROM fines
+    GROUP BY fine_type
+    ORDER BY total_amount DESC
+    LIMIT 10
+  `).all();
+  
+  const tollsByLocation = db.prepare(`
+    SELECT 
+      COALESCE(gate_name, 'Unknown') as location,
+      COUNT(*) as count,
+      COALESCE(SUM(amount), 0) as total_amount,
+      COALESCE(SUM(CASE WHEN status = 'PENDING' THEN amount ELSE 0 END), 0) as pending_amount
+    FROM tolls
+    GROUP BY gate_name
+    ORDER BY total_amount DESC
+    LIMIT 10
+  `).all();
+  
+  const recentFines = db.prepare(`
+    SELECT 
+      f.*,
+      c.full_name as customer_name,
+      car.brand || ' ' || car.model as vehicle,
+      car.plate_number
+    FROM fines f
+    LEFT JOIN bookings b ON f.booking_id = b.id
+    LEFT JOIN customers c ON b.customer_id = c.id
+    LEFT JOIN cars car ON f.car_id = car.id
+    WHERE f.status = 'PENDING'
+    ORDER BY f.fine_date DESC
+    LIMIT 20
+  `).all();
+  
+  const recentTolls = db.prepare(`
+    SELECT 
+      t.*,
+      c.full_name as customer_name,
+      car.brand || ' ' || car.model as vehicle,
+      car.plate_number
+    FROM tolls t
+    LEFT JOIN bookings b ON t.booking_id = b.id
+    LEFT JOIN customers c ON b.customer_id = c.id
+    LEFT JOIN cars car ON t.car_id = car.id
+    WHERE t.status = 'PENDING'
+    ORDER BY t.toll_date DESC
+    LIMIT 20
+  `).all();
+  
+  res.render("reports_exposure", { 
+    active: 'reports', 
+    title: 'Fines & Tolls Exposure',
+    finesExposure,
+    tollsExposure,
+    finesByType,
+    tollsByLocation,
+    recentFines,
+    recentTolls
+  });
 });
 
 // =============================================

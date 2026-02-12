@@ -1,0 +1,225 @@
+<%- include('partials/header', { title: t('reports.fines_tolls_exposure'), active: 'reports' }) %>
+
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900"><%= t('reports.fines_tolls_exposure') %></h1>
+  <p class="text-sm text-gray-500 mt-1"><%= t('reports.exposure_subtitle') %></p>
+</div>
+
+<!-- Reports Navigation -->
+<div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
+  <div class="flex flex-wrap gap-2">
+    <a href="/reports" class="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 border border-gray-200">
+      <%= t('reports.overview') %>
+    </a>
+    <a href="/reports/vat" class="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 border border-gray-200">
+      <%= t('reports.vat_report') %>
+    </a>
+    <a href="/reports/receivables" class="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 border border-gray-200">
+      <%= t('reports.receivables_aging') %>
+    </a>
+    <a href="/reports/exposure" class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-50 text-blue-700 border border-blue-200">
+      <%= t('reports.fines_tolls_exposure') %>
+    </a>
+  </div>
+</div>
+
+<!-- Fines & Tolls Summary -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+  <!-- Fines Summary -->
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <h3 class="text-lg font-semibold text-gray-900 mb-4"><%= t('reports.fines_exposure') %></h3>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="bg-gray-50 rounded-lg p-4">
+        <p class="text-xs text-gray-500 mb-1"><%= t('reports.total_fines') %></p>
+        <p class="text-2xl font-bold text-gray-900 ltr-numbers"><%= finesExposure.total_fines %></p>
+        <p class="text-sm font-semibold text-gray-700 mt-1 ltr-numbers"><%= formatCurrency(finesExposure.total_amount) %></p>
+      </div>
+      <div class="bg-red-50 rounded-lg p-4">
+        <p class="text-xs text-red-600 mb-1"><%= t('reports.pending_amount') %></p>
+        <p class="text-2xl font-bold text-red-700 ltr-numbers"><%= formatCurrency(finesExposure.pending_amount) %></p>
+      </div>
+      <div class="bg-green-50 rounded-lg p-4">
+        <p class="text-xs text-green-600 mb-1"><%= t('reports.recovered_amount') %></p>
+        <p class="text-2xl font-bold text-green-700 ltr-numbers"><%= formatCurrency(finesExposure.recovered_amount) %></p>
+      </div>
+      <div class="bg-yellow-50 rounded-lg p-4">
+        <p class="text-xs text-yellow-600 mb-1"><%= t('reports.disputed_amount') %></p>
+        <p class="text-2xl font-bold text-yellow-700 ltr-numbers"><%= formatCurrency(finesExposure.disputed_amount) %></p>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Tolls Summary -->
+  <div class="bg-white rounded-xl border border-gray-200 p-6">
+    <h3 class="text-lg font-semibold text-gray-900 mb-4"><%= t('reports.tolls_exposure') %></h3>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="bg-gray-50 rounded-lg p-4">
+        <p class="text-xs text-gray-500 mb-1"><%= t('reports.total_tolls') %></p>
+        <p class="text-2xl font-bold text-gray-900 ltr-numbers"><%= tollsExposure.total_tolls %></p>
+        <p class="text-sm font-semibold text-gray-700 mt-1 ltr-numbers"><%= formatCurrency(tollsExposure.total_amount) %></p>
+      </div>
+      <div class="bg-orange-50 rounded-lg p-4">
+        <p class="text-xs text-orange-600 mb-1"><%= t('reports.pending_amount') %></p>
+        <p class="text-2xl font-bold text-orange-700 ltr-numbers"><%= formatCurrency(tollsExposure.pending_amount) %></p>
+      </div>
+      <div class="bg-green-50 rounded-lg p-4">
+        <p class="text-xs text-green-600 mb-1"><%= t('reports.recovered_amount') %></p>
+        <p class="text-2xl font-bold text-green-700 ltr-numbers"><%= formatCurrency(tollsExposure.recovered_amount) %></p>
+      </div>
+      <div class="bg-blue-50 rounded-lg p-4">
+        <p class="text-xs text-blue-600 mb-1"><%= t('reports.waived_amount') %></p>
+        <p class="text-2xl font-bold text-blue-700 ltr-numbers"><%= formatCurrency(tollsExposure.waived_amount) %></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Breakdown Tables -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+  <!-- Top Fines by Type -->
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-900"><%= t('reports.top_fines_by_type') %></h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('fines.type') %></th>
+            <th class="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.count') %></th>
+            <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.amount') %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% if (finesByType.length === 0) { %>
+            <tr>
+              <td colspan="3" class="px-5 py-8 text-center text-gray-500"><%= t('reports.no_fines_data') %></td>
+            </tr>
+          <% } else { %>
+            <% finesByType.forEach(f => { %>
+              <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3 text-sm text-gray-900"><%= f.fine_type %></td>
+                <td class="px-5 py-3 text-sm text-gray-600 text-center ltr-numbers"><%= f.count %></td>
+                <td class="px-5 py-3 text-sm font-semibold text-gray-900 text-right ltr-numbers"><%= formatCurrency(f.total_amount) %></td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  
+  <!-- Top Tolls by Location -->
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-900"><%= t('reports.top_tolls_by_location') %></h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('tolls.location') %></th>
+            <th class="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.count') %></th>
+            <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.amount') %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% if (tollsByLocation.length === 0) { %>
+            <tr>
+              <td colspan="3" class="px-5 py-8 text-center text-gray-500"><%= t('reports.no_tolls_data') %></td>
+            </tr>
+          <% } else { %>
+            <% tollsByLocation.forEach(tl => { %>
+              <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3 text-sm text-gray-900"><%= tl.location %></td>
+                <td class="px-5 py-3 text-sm text-gray-600 text-center ltr-numbers"><%= tl.count %></td>
+                <td class="px-5 py-3 text-sm font-semibold text-gray-900 text-right ltr-numbers"><%= formatCurrency(tl.total_amount) %></td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Pending Items -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <!-- Recent Pending Fines -->
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-900"><%= t('reports.recent_pending_fines') %></h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.date') %></th>
+            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('fines.type') %></th>
+            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.customer') %></th>
+            <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.amount') %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% if (recentFines.length === 0) { %>
+            <tr>
+              <td colspan="4" class="px-5 py-8 text-center text-gray-500"><%= t('reports.no_pending_fines') %></td>
+            </tr>
+          <% } else { %>
+            <% recentFines.forEach(f => { %>
+              <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3 text-sm text-gray-600 ltr-numbers"><%= formatDate(f.fine_date) %></td>
+                <td class="px-5 py-3 text-sm text-gray-900"><%= f.fine_type %></td>
+                <td class="px-5 py-3 text-sm text-gray-600">
+                  <%= f.customer_name || '-' %><br>
+                  <span class="text-xs text-gray-400"><%= f.vehicle || f.plate_number %></span>
+                </td>
+                <td class="px-5 py-3 text-sm font-semibold text-red-600 text-right ltr-numbers"><%= formatCurrency(f.amount) %></td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  
+  <!-- Recent Pending Tolls -->
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-900"><%= t('reports.recent_pending_tolls') %></h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.date') %></th>
+            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('tolls.location') %></th>
+            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.customer') %></th>
+            <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.amount') %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% if (recentTolls.length === 0) { %>
+            <tr>
+              <td colspan="4" class="px-5 py-8 text-center text-gray-500"><%= t('reports.no_pending_tolls') %></td>
+            </tr>
+          <% } else { %>
+            <% recentTolls.forEach(tl => { %>
+              <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3 text-sm text-gray-600 ltr-numbers"><%= formatDate(tl.toll_date) %></td>
+                <td class="px-5 py-3 text-sm text-gray-900"><%= tl.gate_name || '-' %></td>
+                <td class="px-5 py-3 text-sm text-gray-600">
+                  <%= tl.customer_name || '-' %><br>
+                  <span class="text-xs text-gray-400"><%= tl.vehicle || tl.plate_number %></span>
+                </td>
+                <td class="px-5 py-3 text-sm font-semibold text-orange-600 text-right ltr-numbers"><%= formatCurrency(tl.amount) %></td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,16 +1,16 @@
-<%- include('partials/header', { title: 'Internal Uses', admin: admin }) %>
+<%- include('partials/header', { title: t('internal_uses.title'), admin: admin }) %>
 
 <div class="mb-6">
   <div class="flex items-center justify-between flex-wrap gap-4">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900">Internal Uses</h1>
-      <p class="text-gray-600 mt-1">Track non-revenue vehicle usage (staff, transfers, test drives)</p>
+      <h1 class="text-2xl font-bold text-gray-900"><%= t('internal_uses.title') %></h1>
+      <p class="text-gray-600 mt-1"><%= t('internal_uses.subtitle') %></p>
     </div>
     <a href="/internal-uses/new" class="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700" data-testid="button-new-internal-use">
       <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
       </svg>
-      New Internal Use
+      <%= t('internal_uses.add_internal_use') %>
     </a>
   </div>
 </div>
@@ -19,30 +19,30 @@
   <div class="p-4 border-b border-gray-100">
     <form method="GET" action="/internal-uses" class="flex flex-wrap gap-4">
       <div class="flex-1 min-w-[200px]">
-        <input type="text" name="search" value="<%= search || '' %>" placeholder="Search by car, driver, purpose..."
+        <input type="text" name="search" value="<%= search || '' %>" placeholder="<%= t('internal_uses.search_placeholder') %>"
           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="input-search">
       </div>
       <div>
         <select name="status" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="select-status">
-          <option value="">All Status</option>
-          <option value="ACTIVE" <%= status === 'ACTIVE' ? 'selected' : '' %>>Active</option>
-          <option value="COMPLETED" <%= status === 'COMPLETED' ? 'selected' : '' %>>Completed</option>
-          <option value="CANCELLED" <%= status === 'CANCELLED' ? 'selected' : '' %>>Cancelled</option>
+          <option value=""><%= t('internal_uses.all_status') %></option>
+          <option value="ACTIVE" <%= status === 'ACTIVE' ? 'selected' : '' %>><%= t('internal_uses.status_active') %></option>
+          <option value="COMPLETED" <%= status === 'COMPLETED' ? 'selected' : '' %>><%= t('internal_uses.status_completed') %></option>
+          <option value="CANCELLED" <%= status === 'CANCELLED' ? 'selected' : '' %>><%= t('internal_uses.status_cancelled') %></option>
         </select>
       </div>
       <div>
         <select name="use_type" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="select-use-type">
-          <option value="">All Types</option>
-          <option value="STAFF" <%= use_type === 'STAFF' ? 'selected' : '' %>>Staff Use</option>
-          <option value="TRANSFER" <%= use_type === 'TRANSFER' ? 'selected' : '' %>>Transfer</option>
-          <option value="DISPLAY" <%= use_type === 'DISPLAY' ? 'selected' : '' %>>Display</option>
-          <option value="TEST_DRIVE" <%= use_type === 'TEST_DRIVE' ? 'selected' : '' %>>Test Drive</option>
-          <option value="MAINTENANCE" <%= use_type === 'MAINTENANCE' ? 'selected' : '' %>>Maintenance Run</option>
+          <option value=""><%= t('internal_uses.all_types') %></option>
+          <option value="STAFF" <%= use_type === 'STAFF' ? 'selected' : '' %>><%= t('internal_uses.type_staff') %></option>
+          <option value="TRANSFER" <%= use_type === 'TRANSFER' ? 'selected' : '' %>><%= t('internal_uses.type_transfer') %></option>
+          <option value="DISPLAY" <%= use_type === 'DISPLAY' ? 'selected' : '' %>><%= t('internal_uses.type_display') %></option>
+          <option value="TEST_DRIVE" <%= use_type === 'TEST_DRIVE' ? 'selected' : '' %>><%= t('internal_uses.type_test_drive') %></option>
+          <option value="MAINTENANCE" <%= use_type === 'MAINTENANCE' ? 'selected' : '' %>><%= t('internal_uses.type_maintenance') %></option>
         </select>
       </div>
       <div class="flex gap-2">
-        <button type="submit" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200" data-testid="button-filter">Filter</button>
-        <a href="/internal-uses" class="px-4 py-2 text-gray-500 hover:text-gray-700 text-sm" data-testid="button-clear">Clear</a>
+        <button type="submit" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200" data-testid="button-filter"><%= t('filters.apply') %></button>
+        <a href="/internal-uses" class="px-4 py-2 text-gray-500 hover:text-gray-700 text-sm" data-testid="button-clear"><%= t('filters.clear') %></a>
       </div>
     </form>
   </div>
@@ -53,22 +53,22 @@
         <tr>
           <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
             <a href="?sort=id&dir=<%= sort === 'id' && dir === 'asc' ? 'desc' : 'asc' %>&search=<%= search || '' %>&status=<%= status || '' %>&use_type=<%= use_type || '' %>" class="flex items-center gap-1">
-              ID
+              <%= t('common.id') %>
               <% if (sort === 'id') { %><span><%= dir === 'asc' ? '↑' : '↓' %></span><% } %>
             </a>
           </th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><%= t('common.vehicle') %></th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><%= t('common.type') %></th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><%= t('internal_uses.driver_name') %></th>
           <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
             <a href="?sort=start_datetime&dir=<%= sort === 'start_datetime' && dir === 'asc' ? 'desc' : 'asc' %>&search=<%= search || '' %>&status=<%= status || '' %>&use_type=<%= use_type || '' %>" class="flex items-center gap-1">
-              Start
+              <%= t('internal_uses.start_datetime') %>
               <% if (sort === 'start_datetime') { %><span><%= dir === 'asc' ? '↑' : '↓' %></span><% } %>
             </a>
           </th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">End</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><%= t('internal_uses.end_datetime') %></th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><%= t('common.status') %></th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"><%= t('common.actions') %></th>
         </tr>
       </thead>
       <tbody class="bg-white divide-y divide-gray-200">
@@ -91,17 +91,17 @@
                 <div class="text-sm text-gray-500"><%= use.driver_phone || '' %></div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                <%= new Date(use.start_datetime).toLocaleDateString() %>
+                <%= formatDate(use.start_datetime) %>
                 <span class="text-gray-500"><%= new Date(use.start_datetime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %></span>
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 <% if (use.end_datetime) { %>
-                  <%= new Date(use.end_datetime).toLocaleDateString() %>
+                  <%= formatDate(use.end_datetime) %>
                   <span class="text-gray-500"><%= new Date(use.end_datetime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %></span>
                 <% } else if (use.planned_end_datetime) { %>
-                  <span class="text-gray-400">Planned: <%= new Date(use.planned_end_datetime).toLocaleDateString() %></span>
+                  <span class="text-gray-400"><%= t('internal_uses.planned') %>: <%= formatDate(use.planned_end_datetime) %></span>
                 <% } else { %>
-                  <span class="text-gray-400">Ongoing</span>
+                  <span class="text-gray-400"><%= t('internal_uses.ongoing') %></span>
                 <% } %>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
@@ -112,15 +112,15 @@
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm">
                 <div class="flex gap-2">
-                  <a href="/internal-uses/<%= use.id %>/edit" class="text-blue-600 hover:text-blue-800" data-testid="button-edit-<%= use.id %>">Edit</a>
+                  <a href="/internal-uses/<%= use.id %>/edit" class="text-blue-600 hover:text-blue-800" data-testid="button-edit-<%= use.id %>"><%= t('common.edit') %></a>
                   <% if (use.status === 'ACTIVE') { %>
-                    <form method="POST" action="/internal-uses/<%= use.id %>/complete" class="inline" onsubmit="return confirm('Complete this internal use?')">
-                      <button type="submit" class="text-green-600 hover:text-green-800" data-testid="button-complete-<%= use.id %>">Complete</button>
+                    <form method="POST" action="/internal-uses/<%= use.id %>/complete" class="inline" onsubmit="return confirm('<%= t('common.confirm_delete') %>')">
+                      <button type="submit" class="text-green-600 hover:text-green-800" data-testid="button-complete-<%= use.id %>"><%= t('common.completed') %></button>
                     </form>
                   <% } %>
                   <% if (use.status !== 'CANCELLED') { %>
-                    <form method="POST" action="/internal-uses/<%= use.id %>/delete" class="inline" onsubmit="return confirm('Delete this record?')">
-                      <button type="submit" class="text-red-600 hover:text-red-800" data-testid="button-delete-<%= use.id %>">Delete</button>
+                    <form method="POST" action="/internal-uses/<%= use.id %>/delete" class="inline" onsubmit="return confirm('<%= t('common.confirm_delete') %>')">
+                      <button type="submit" class="text-red-600 hover:text-red-800" data-testid="button-delete-<%= use.id %>"><%= t('common.delete') %></button>
                     </form>
                   <% } %>
                 </div>
@@ -133,8 +133,8 @@
               <svg class="mx-auto h-12 w-12 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
               </svg>
-              <p>No internal uses found</p>
-              <a href="/internal-uses/new" class="text-blue-600 hover:text-blue-800 mt-2 inline-block">Create first internal use</a>
+              <p><%= t('internal_uses.no_internal_uses_found') %></p>
+              <a href="/internal-uses/new" class="text-blue-600 hover:text-blue-800 mt-2 inline-block"><%= t('internal_uses.create_first_internal_use') %></a>
             </td>
           </tr>
         <% } %>
@@ -154,7 +154,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-sm text-gray-500">Staff Uses</p>
+        <p class="text-sm text-gray-500"><%= t('internal_uses.stats_staff') %></p>
         <p class="text-xl font-bold text-gray-900" data-testid="stat-staff"><%= stats.staff || 0 %></p>
       </div>
     </div>
@@ -167,7 +167,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-sm text-gray-500">Transfers</p>
+        <p class="text-sm text-gray-500"><%= t('internal_uses.stats_transfers') %></p>
         <p class="text-xl font-bold text-gray-900" data-testid="stat-transfers"><%= stats.transfers || 0 %></p>
       </div>
     </div>
@@ -180,7 +180,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-sm text-gray-500">Test Drives</p>
+        <p class="text-sm text-gray-500"><%= t('internal_uses.stats_test_drives') %></p>
         <p class="text-xl font-bold text-gray-900" data-testid="stat-test-drives"><%= stats.test_drives || 0 %></p>
       </div>
     </div>
@@ -193,7 +193,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-sm text-gray-500">Active Now</p>
+        <p class="text-sm text-gray-500"><%= t('internal_uses.stats_active') %></p>
         <p class="text-xl font-bold text-gray-900" data-testid="stat-active"><%= stats.active || 0 %></p>
       </div>
     </div>

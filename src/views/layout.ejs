@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="<%= typeof currentLocale !== 'undefined' ? currentLocale : 'en' %>" dir="<%= typeof isRTL !== 'undefined' && isRTL ? 'rtl' : 'ltr' %>">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= typeof title !== 'undefined' ? title + ' - ' : '' %>RentOS Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,6 +25,29 @@
     }
   </script>
   <link rel="stylesheet" href="/style.css">
+  <style>
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      background: transparent;
+      bottom: 0;
+      color: transparent;
+      cursor: pointer;
+      height: auto;
+      left: 0;
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: auto;
+    }
+    input[type="date"]::before {
+      content: attr(data-placeholder);
+      width: 100%;
+      color: #9ca3af;
+    }
+    input[type="date"]:focus::before,
+    input[type="date"]:valid::before {
+      display: none;
+    }
+  </style>
 </head>
 <body class="font-sans bg-gray-50 text-gray-900 antialiased">
   <div class="flex h-screen overflow-hidden">
@@ -124,12 +148,37 @@
     }
 
     function formatCurrency(amount, currency = 'AED') {
-      return new Intl.NumberFormat('en-AE', { style: 'currency', currency }).format(amount);
+      const locale = document.documentElement.lang || 'en';
+      const localeMap = { 'en': 'en-AE', 'ar': 'ar-AE' };
+      return new Intl.NumberFormat(localeMap[locale] || 'en-AE', { style: 'currency', currency }).format(amount);
     }
 
     function formatDate(dateStr) {
       if (!dateStr) return '-';
-      return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return '-';
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    }
+
+    function convertToInputDate(dateStr) {
+      if (!dateStr) return '';
+      // If already in yyyy-mm-dd format, return as is
+      if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return dateStr.split('T')[0];
+      // If in dd/mm/yyyy format, convert to yyyy-mm-dd
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(dateStr)) {
+        const [day, month, year] = dateStr.split('/');
+        return `${year}-${month}-${day}`;
+      }
+      // Try to parse as date and format
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return '';
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
     }
 
     document.getElementById('global-search')?.addEventListener('keydown', function(e) {

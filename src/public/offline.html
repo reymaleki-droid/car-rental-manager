@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <title>Offline – RentOS</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#1e293b;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem}
+    .card{background:#fff;border-radius:1rem;box-shadow:0 1px 3px rgba(0,0,0,.1);padding:2.5rem;max-width:480px;width:100%;text-align:center}
+    .icon{width:80px;height:80px;margin:0 auto 1.5rem;background:#eff6ff;border-radius:50%;display:flex;align-items:center;justify-content:center}
+    .icon svg{width:40px;height:40px;stroke:#2563eb}
+    h1{font-size:1.5rem;font-weight:700;margin-bottom:.5rem}
+    p{color:#64748b;line-height:1.6;margin-bottom:1.5rem}
+    .pending{background:#fefce8;border:1px solid #fef08a;border-radius:.75rem;padding:1rem;margin-bottom:1.5rem;text-align:left}
+    .pending h3{font-size:.875rem;font-weight:600;color:#854d0e;margin-bottom:.25rem}
+    .pending span{font-size:.75rem;color:#a16207}
+    .cached-pages{text-align:left;margin-bottom:1.5rem}
+    .cached-pages h3{font-size:.875rem;font-weight:600;color:#334155;margin-bottom:.75rem}
+    .cached-pages ul{list-style:none;max-height:200px;overflow-y:auto}
+    .cached-pages li{margin-bottom:.25rem}
+    .cached-pages a{font-size:.875rem;color:#2563eb;text-decoration:none;padding:.375rem .75rem;display:block;border-radius:.375rem;transition:background .15s}
+    .cached-pages a:hover{background:#eff6ff}
+    .btn{display:inline-flex;align-items:center;gap:.5rem;background:#2563eb;color:#fff;padding:.75rem 1.5rem;border-radius:.5rem;font-size:.875rem;font-weight:500;text-decoration:none;border:none;cursor:pointer;transition:background .15s}
+    .btn:hover{background:#1d4ed8}
+    [dir="rtl"] .cached-pages,.pending,[dir="rtl"] h1,[dir="rtl"] p{text-align:right}
+    /* Hide sections when empty */
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636a9 9 0 010 12.728M5.636 18.364a9 9 0 010-12.728"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8.464 15.536a5 5 0 010-7.072M15.536 8.464a5 5 0 010 7.072"/>
+        <line x1="2" y1="2" x2="22" y2="22" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1 id="title">You are offline</h1>
+    <p id="message">
+      No internet connection available. Pages you've visited before are still accessible.
+    </p>
+
+    <div class="pending hidden" id="pending-section">
+      <h3 id="pending-title">Pending changes</h3>
+      <span id="pending-count">0 changes waiting to sync</span>
+    </div>
+
+    <div class="cached-pages" id="cached-section">
+      <h3 id="cached-title">Available pages</h3>
+      <ul id="cached-list"></ul>
+    </div>
+
+    <button class="btn" onclick="location.reload()">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+      </svg>
+      <span id="retry-label">Try again</span>
+    </button>
+  </div>
+
+  <script>
+    // Detect Arabic locale from cookie or html dir
+    (function() {
+      var isAr = document.cookie.indexOf('locale=ar') > -1;
+      if (isAr) {
+        document.documentElement.lang = 'ar';
+        document.documentElement.dir = 'rtl';
+        document.getElementById('title').textContent = 'أنت غير متصل بالإنترنت';
+        document.getElementById('message').textContent = 'لا يوجد اتصال بالإنترنت. الصفحات التي زرتها سابقاً لا تزال متاحة.';
+        document.getElementById('pending-title').textContent = 'التغييرات المعلقة';
+        document.getElementById('cached-title').textContent = 'الصفحات المتاحة';
+        document.getElementById('retry-label').textContent = 'حاول مرة أخرى';
+      }
+    })();
+
+    // Load cached pages list
+    (async function() {
+      try {
+        var cache = await caches.open('pwa-html-v1');
+        var keys = await cache.keys();
+        var list = document.getElementById('cached-list');
+        var section = document.getElementById('cached-section');
+        var shown = 0;
+
+        // Friendly names for routes
+        var labels = {
+          '/dashboard': 'Dashboard', '/cars': 'Vehicles', '/bookings': 'Bookings',
+          '/customers': 'Customers', '/maintenance': 'Maintenance', '/inspections': 'Inspections',
+          '/fines': 'Fines', '/tolls': 'Tolls', '/rates': 'Rate Tables',
+          '/reports': 'Reports', '/internal-uses': 'Internal Uses',
+          '/branches': 'Branches', '/users': 'Users', '/roles': 'Roles', '/audit': 'Audit Log'
+        };
+
+        keys.forEach(function(req) {
+          var url = new URL(req.url);
+          var path = url.pathname;
+          if (path === '/login' || path === '/logout' || path === '/offline.html') return;
+          var li = document.createElement('li');
+          var a = document.createElement('a');
+          a.href = path;
+          a.textContent = labels[path] || path;
+          li.appendChild(a);
+          list.appendChild(li);
+          shown++;
+        });
+
+        if (shown === 0) section.classList.add('hidden');
+      } catch(e) { /* caches API not available */ }
+    })();
+
+    // Load pending sync count from IndexedDB
+    (async function() {
+      try {
+        var dbReq = indexedDB.open('pwa-sync-queue', 1);
+        dbReq.onupgradeneeded = function(e) {
+          var db = e.target.result;
+          if (!db.objectStoreNames.contains('pending-requests')) {
+            db.createObjectStore('pending-requests', { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        dbReq.onsuccess = function(e) {
+          var db = e.target.result;
+          if (!db.objectStoreNames.contains('pending-requests')) return;
+          var tx = db.transaction('pending-requests', 'readonly');
+          var store = tx.objectStore('pending-requests');
+          var countReq = store.count();
+          countReq.onsuccess = function() {
+            var count = countReq.result;
+            var section = document.getElementById('pending-section');
+            if (count > 0) {
+              section.classList.remove('hidden');
+              var isAr = document.documentElement.lang === 'ar';
+              document.getElementById('pending-count').textContent = isAr
+                ? count + ' تغييرات في انتظار المزامنة'
+                : count + ' change' + (count !== 1 ? 's' : '') + ' waiting to sync';
+            }
+          };
+        };
+      } catch(e) { /* IndexedDB not available */ }
+    })();
+  </script>
+</body>
+</html>

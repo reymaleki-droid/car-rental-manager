@@ -1,42 +1,42 @@
-<%- include('partials/header', { title: 'Fines', active: 'fines' }) %>
+<%- include('partials/header', { title: t('fines.title'), active: 'fines' }) %>
 
 <div class="flex items-center justify-between mb-6">
   <div>
-    <h1 class="text-2xl font-semibold text-gray-900">Fines</h1>
-    <p class="text-sm text-gray-500 mt-1">Manage traffic fines and violations</p>
+    <h1 class="text-2xl font-semibold text-gray-900"><%= t('fines.title') %></h1>
+    <p class="text-sm text-gray-500 mt-1"><%= t('fines.subtitle') %></p>
   </div>
   <a href="/fines/new" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors" data-testid="button-add-fine">
     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
     </svg>
-    Add Fine
+    <%= t('fines.add_fine') %>
   </a>
 </div>
 
 <div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
   <form method="GET" action="/fines" class="flex flex-wrap items-end gap-4">
     <div class="flex-1 min-w-[200px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('filters.search') %></label>
       <div class="relative">
         <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
-        <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="Search customer, plate, type..." class="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
+        <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="<%= t('fines.search_placeholder') %>" class="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
       </div>
     </div>
     <div class="flex-1 min-w-[150px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('fines.status') %></label>
       <select name="status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-status">
-        <option value="">All Statuses</option>
+        <option value=""><%= t('filters.all_statuses') %></option>
         <% statuses.forEach(s => { %>
           <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
         <% }) %>
       </select>
     </div>
     <div class="flex-1 min-w-[150px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Branch</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('vehicles.branch') %></label>
       <select name="branch_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-branch">
-        <option value="">All Branches</option>
+        <option value=""><%= t('filters.all_branches') %></option>
         <% branches.forEach(b => { %>
           <option value="<%= b.id %>" <%= filters.branch_id == b.id ? 'selected' : '' %>><%= b.name %></option>
         <% }) %>
@@ -47,9 +47,9 @@
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
         </svg>
-        Filter
+        <%= t('common.filter') %>
       </button>
-      <a href="/fines" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear">Clear</a>
+      <a href="/fines" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear"><%= t('common.clear') %></a>
     </div>
   </form>
 </div>
@@ -78,28 +78,28 @@
           %>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('fine_date') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-date">
-              Date <%= sortIcon('fine_date') %>
+              <%= t('common.date') %> <%= sortIcon('fine_date') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Vehicle</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.customer') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.vehicle') %></th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('fine_type') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-type">
-              Type <%= sortIcon('fine_type') %>
+              <%= t('common.type') %> <%= sortIcon('fine_type') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Authority</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('fines.authority') %></th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('amount') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-amount">
-              Amount <%= sortIcon('amount') %>
+              <%= t('fines.amount') %> <%= sortIcon('amount') %>
             </a>
           </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('status') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-status">
-              Status <%= sortIcon('status') %>
+              <%= t('common.status') %> <%= sortIcon('status') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.actions') %></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-200">
@@ -109,9 +109,9 @@
               <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
               </svg>
-              <p class="font-medium">No fines found</p>
+              <p class="font-medium"><%= t('common.no_fines_found') %></p>
               <% if (filters.search || filters.status || filters.branch_id) { %>
-                <p class="text-sm mt-1">Try adjusting your search or filter criteria</p>
+                <p class="text-sm mt-1"><%= t('common.try_adjusting') %></p>
               <% } else { %>
                 <p class="text-sm mt-1">Record fines as they occur</p>
               <% } %>
@@ -138,7 +138,7 @@
                       <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700" data-testid="button-mark-paid-<%= fine.id %>">Mark Paid</button>
                     </form>
                   <% } %>
-                  <a href="/fines/<%= fine.id %>/edit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-edit-<%= fine.id %>">Edit</a>
+                  <a href="/fines/<%= fine.id %>/edit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-edit-<%= fine.id %>"><%= t('common.edit') %></a>
                   <form action="/fines/<%= fine.id %>/delete" method="POST" class="inline" onsubmit="return confirm('Delete this fine?')">
                     <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50" data-testid="button-delete-<%= fine.id %>">Delete</button>
                   </form>

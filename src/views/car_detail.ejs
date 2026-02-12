@@ -5,7 +5,7 @@
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
     </svg>
-    Back to Vehicles
+    <%= t('common.back_to_vehicles') %>
   </a>
   <div class="flex items-center justify-between">
     <div>
@@ -22,7 +22,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
         </svg>
-        Edit Vehicle
+        <%= t('common.edit_vehicle') %>
       </a>
     </div>
   </div>
@@ -52,12 +52,12 @@
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
     </svg>
     <div>
-      <h3 class="text-sm font-semibold text-red-800">Critical Alerts</h3>
+      <h3 class="text-sm font-semibold text-red-800"><%= t('common.critical_alerts') %></h3>
       <ul class="mt-1 text-sm text-red-700 list-disc list-inside">
-        <% if (insuranceExpired) { %><li>Insurance expired on <%= insuranceExpiry.toLocaleDateString() %></li><% } %>
-        <% if (registrationExpired) { %><li>Registration expired on <%= registrationExpiry.toLocaleDateString() %></li><% } %>
-        <% if (serviceDue) { %><li>Service was due on <%= nextServiceDate.toLocaleDateString() %></li><% } %>
-        <% if (odometerServiceDue) { %><li>Service due at <%= car.next_service_odometer.toLocaleString() %> km (current: <%= car.current_odometer.toLocaleString() %> km)</li><% } %>
+        <% if (insuranceExpired) { %><li><%= t('common.insurance_expired') %> <%= formatDate(insuranceExpiry) %></li><% } %>
+        <% if (registrationExpired) { %><li><%= t('common.registration_expired') %> <%= formatDate(registrationExpiry) %></li><% } %>
+        <% if (serviceDue) { %><li><%= t('common.service_due') %> <%= formatDate(nextServiceDate) %></li><% } %>
+        <% if (odometerServiceDue) { %><li><%= t('common.odometer_service_due') %> <%= car.next_service_odometer.toLocaleString() %> km (current: <%= car.current_odometer.toLocaleString() %> km)</li><% } %>
       </ul>
     </div>
   </div>
@@ -71,11 +71,11 @@
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
     </svg>
     <div>
-      <h3 class="text-sm font-semibold text-amber-800">Upcoming Reminders</h3>
+      <h3 class="text-sm font-semibold text-amber-800"><%= t('common.warnings') %></h3>
       <ul class="mt-1 text-sm text-amber-700 list-disc list-inside">
-        <% if (insuranceExpiringSoon) { %><li>Insurance expires on <%= insuranceExpiry.toLocaleDateString() %></li><% } %>
-        <% if (registrationExpiringSoon) { %><li>Registration expires on <%= registrationExpiry.toLocaleDateString() %></li><% } %>
-        <% if (serviceUpcoming) { %><li>Service scheduled for <%= nextServiceDate.toLocaleDateString() %></li><% } %>
+        <% if (insuranceExpiringSoon) { %><li><%= t('common.insurance_expiring_soon') %> <%= formatDate(insuranceExpiry) %></li><% } %>
+        <% if (registrationExpiringSoon) { %><li><%= t('common.registration_expiring_soon') %> <%= formatDate(registrationExpiry) %></li><% } %>
+        <% if (serviceUpcoming) { %><li><%= t('common.service_upcoming') %> <%= formatDate(nextServiceDate) %></li><% } %>
       </ul>
     </div>
   </div>
@@ -93,8 +93,8 @@
         <p class="text-xl font-bold text-gray-900 mt-1"><%= (car.current_odometer || 0).toLocaleString() %> <span class="text-sm font-normal text-gray-500">km</span></p>
       </div>
       <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-daily-rate">
-        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Daily Rate</p>
-        <p class="text-xl font-bold text-gray-900 mt-1">AED <%= (car.daily_price || 0).toFixed(0) %></p>
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider"><%= t('bookings.daily_rate') %></p>
+        <p class="text-2xl font-bold text-gray-900 mt-1">AED <%= (car.daily_price || 0).toFixed(0) %></p>
       </div>
       <div class="bg-white rounded-xl border border-gray-200 p-4" data-testid="stat-utilization">
         <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Utilization</p>
@@ -110,7 +110,7 @@
     <!-- Vehicle Specifications -->
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-        <h2 class="text-lg font-semibold text-gray-900">Specifications</h2>
+        <h2 class="text-lg font-semibold text-gray-900"><%= t('common.specifications') %></h2>
       </div>
       <div class="p-6">
         <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4">
@@ -145,7 +145,7 @@
     <!-- Pricing -->
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-        <h2 class="text-lg font-semibold text-gray-900">Pricing (AED)</h2>
+        <h2 class="text-lg font-semibold text-gray-900"><%= t('common.pricing_info') %></h2>
       </div>
       <div class="p-6">
         <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
@@ -172,8 +172,8 @@
     <!-- Recent Bookings -->
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-        <h2 class="text-lg font-semibold text-gray-900">Recent Bookings</h2>
-        <a href="/bookings?search=<%= car.plate_number %>" class="text-sm text-blue-600 hover:text-blue-700 font-medium" data-testid="link-all-bookings">View All</a>
+        <h2 class="text-lg font-semibold text-gray-900"><%= t('common.booking_history') %></h2>
+        <a href="/bookings?search=<%= car.plate_number %>" class="text-sm text-blue-600 hover:text-blue-700 font-medium" data-testid="link-all-bookings"><%= t('pages.view_all') %></a>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full">
@@ -188,14 +188,14 @@
           <tbody class="divide-y divide-gray-200">
             <% if (recentBookings.length === 0) { %>
               <tr>
-                <td colspan="4" class="px-5 py-8 text-center text-sm text-gray-500">No bookings found for this vehicle</td>
+                <td colspan="4" class="px-5 py-8 text-center text-sm text-gray-500"><%= t('common.no_data_available') %></td>
               </tr>
             <% } else { %>
               <% recentBookings.forEach(booking => { %>
                 <tr class="hover:bg-gray-50" data-testid="row-booking-<%= booking.id %>">
                   <td class="px-5 py-3 text-sm font-medium text-gray-900"><%= booking.customer_name %></td>
                   <td class="px-5 py-3 text-sm text-gray-600">
-                    <%= new Date(booking.start_date).toLocaleDateString() %> - <%= new Date(booking.end_date).toLocaleDateString() %>
+                    <%= formatDate(booking.start_date) %> - <%= formatDate(booking.end_date) %>
                   </td>
                   <td class="px-5 py-3">
                     <% const bookingStatusColor = booking.status === 'CONFIRMED' ? 'bg-green-100 text-green-700' : 
@@ -216,12 +216,12 @@
     <!-- Odometer History -->
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-        <h2 class="text-lg font-semibold text-gray-900">Odometer History</h2>
+        <h2 class="text-lg font-semibold text-gray-900"><%= t('common.odometer_history') %></h2>
         <button onclick="document.getElementById('odometer-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100" data-testid="button-update-odometer">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
           </svg>
-          Update Odometer
+          <%= t('common.update_odometer') %>
         </button>
       </div>
       <div class="overflow-x-auto">
@@ -237,12 +237,12 @@
           <tbody class="divide-y divide-gray-200">
             <% if (odometerHistory.length === 0) { %>
               <tr>
-                <td colspan="4" class="px-5 py-8 text-center text-sm text-gray-500">No odometer records found</td>
+                <td colspan="4" class="px-5 py-8 text-center text-sm text-gray-500"><%= t('common.no_data_available') %></td>
               </tr>
             <% } else { %>
               <% odometerHistory.forEach(record => { %>
                 <tr class="hover:bg-gray-50" data-testid="row-odometer-<%= record.id %>">
-                  <td class="px-5 py-3 text-sm text-gray-600"><%= new Date(record.created_at).toLocaleString() %></td>
+                  <td class="px-5 py-3 text-sm text-gray-600"><%= formatDateTime(record.created_at) %></td>
                   <td class="px-5 py-3 text-sm font-medium text-gray-900"><%= record.reading.toLocaleString() %></td>
                   <td class="px-5 py-3">
                     <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 capitalize"><%= record.source %></span>
@@ -259,7 +259,7 @@
     <!-- Maintenance History -->
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-        <h2 class="text-lg font-semibold text-gray-900">Maintenance History</h2>
+        <h2 class="text-lg font-semibold text-gray-900"><%= t('common.maintenance_history') %></h2>
         <a href="/maintenance/new?car_id=<%= car.id %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100" data-testid="button-add-maintenance">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
@@ -280,12 +280,12 @@
           <tbody class="divide-y divide-gray-200">
             <% if (maintenanceHistory.length === 0) { %>
               <tr>
-                <td colspan="4" class="px-5 py-8 text-center text-sm text-gray-500">No maintenance records found</td>
+                <td colspan="4" class="px-5 py-8 text-center text-sm text-gray-500"><%= t('common.no_data_available') %></td>
               </tr>
             <% } else { %>
               <% maintenanceHistory.forEach(record => { %>
                 <tr class="hover:bg-gray-50" data-testid="row-maintenance-<%= record.id %>">
-                  <td class="px-5 py-3 text-sm text-gray-600"><%= record.scheduled_date ? new Date(record.scheduled_date).toLocaleDateString() : '-' %></td>
+                  <td class="px-5 py-3 text-sm text-gray-600"><%= record.scheduled_date ? formatDate(record.scheduled_date) : '-' %></td>
                   <td class="px-5 py-3 text-sm font-medium text-gray-900 capitalize"><%= record.type.replace(/_/g, ' ') %></td>
                   <td class="px-5 py-3">
                     <% const maintenanceStatusColor = record.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 
@@ -308,12 +308,12 @@
     <!-- Branch & Assignment -->
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-        <h2 class="text-lg font-semibold text-gray-900">Location</h2>
+        <h2 class="text-lg font-semibold text-gray-900"><%= t('branches.location') %></h2>
       </div>
       <div class="p-6">
         <dl class="space-y-3">
           <div>
-            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Branch</dt>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider"><%= t('vehicles.branch') %></dt>
             <dd class="mt-1 text-sm font-medium text-gray-900"><%= car.branch_name || 'Unassigned' %></dd>
           </div>
         </dl>
@@ -323,7 +323,7 @@
     <!-- Insurance & Registration -->
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-        <h2 class="text-lg font-semibold text-gray-900">Documents</h2>
+        <h2 class="text-lg font-semibold text-gray-900"><%= t('common.insurance_registration') %></h2>
       </div>
       <div class="p-6">
         <dl class="space-y-4">
@@ -334,7 +334,7 @@
               <% if (car.insurance_policy) { %><p class="text-xs text-gray-500">Policy: <%= car.insurance_policy %></p><% } %>
               <% if (car.insurance_expiry) { %>
                 <p class="text-xs mt-1 <%= insuranceExpired ? 'text-red-600 font-medium' : (insuranceExpiringSoon ? 'text-amber-600 font-medium' : 'text-gray-500') %>">
-                  Expires: <%= new Date(car.insurance_expiry).toLocaleDateString() %>
+                  Expires: <%= formatDate(car.insurance_expiry) %>
                   <% if (insuranceExpired) { %>(Expired)<% } else if (insuranceExpiringSoon) { %>(Expiring Soon)<% } %>
                 </p>
               <% } %>
@@ -345,7 +345,7 @@
             <dd class="mt-1">
               <% if (car.registration_expiry) { %>
                 <p class="text-sm <%= registrationExpired ? 'text-red-600 font-medium' : (registrationExpiringSoon ? 'text-amber-600 font-medium' : 'text-gray-900') %>">
-                  Expires: <%= new Date(car.registration_expiry).toLocaleDateString() %>
+                  Expires: <%= formatDate(car.registration_expiry) %>
                   <% if (registrationExpired) { %>(Expired)<% } else if (registrationExpiringSoon) { %>(Expiring Soon)<% } %>
                 </p>
               <% } else { %>
@@ -367,7 +367,7 @@
           <div>
             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">By Date</dt>
             <dd class="mt-1 text-sm <%= serviceDue ? 'text-red-600 font-medium' : (serviceUpcoming ? 'text-amber-600 font-medium' : 'text-gray-900') %>">
-              <%= car.next_service_date ? new Date(car.next_service_date).toLocaleDateString() : 'Not scheduled' %>
+              <%= car.next_service_date ? formatDate(car.next_service_date) : 'Not scheduled' %>
               <% if (serviceDue) { %><span class="text-red-600">(Overdue)</span><% } %>
             </dd>
           </div>
@@ -391,7 +391,7 @@
         <dl class="space-y-3">
           <div>
             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Purchase Date</dt>
-            <dd class="mt-1 text-sm text-gray-900"><%= car.purchase_date ? new Date(car.purchase_date).toLocaleDateString() : '-' %></dd>
+            <dd class="mt-1 text-sm text-gray-900"><%= car.purchase_date ? formatDate(car.purchase_date) : '-' %></dd>
           </div>
           <div>
             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Purchase Price</dt>
@@ -460,7 +460,7 @@
     <div class="fixed inset-0 bg-black/50" onclick="document.getElementById('odometer-modal').classList.add('hidden')"></div>
     <div class="relative bg-white rounded-xl shadow-xl max-w-md w-full">
       <div class="px-6 py-4 border-b border-gray-200">
-        <h3 class="text-lg font-semibold text-gray-900">Update Odometer Reading</h3>
+        <h3 class="text-lg font-semibold text-gray-900"><%= t('common.record_new_reading') %></h3>
       </div>
       <form action="/cars/<%= car.id %>/odometer" method="POST">
         <div class="p-6 space-y-4">
@@ -469,7 +469,7 @@
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">New Reading (km) <span class="text-red-500">*</span></label>
-            <input type="number" name="reading" min="<%= car.current_odometer || 0 %>" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-new-odometer" placeholder="Enter new reading">
+            <input type="number" name="reading" min="<%= car.current_odometer || 0 %>" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-new-odometer" placeholder="<%= t('common.enter_new_reading') %>">
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Source</label>
@@ -481,13 +481,13 @@
             </select>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('common.notes_optional') %></label>
             <textarea name="notes" rows="2" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-odometer-notes" placeholder="Optional notes"></textarea>
           </div>
         </div>
         <div class="px-6 py-4 border-t border-gray-200 flex justify-end gap-3">
-          <button type="button" onclick="document.getElementById('odometer-modal').classList.add('hidden')" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-cancel-odometer">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save-odometer">Update Odometer</button>
+          <button type="button" onclick="document.getElementById('odometer-modal').classList.add('hidden')" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-cancel-odometer"><%= t('common.cancel') %></button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save-odometer"><%= t('common.update_odometer') %></button>
         </div>
       </form>
     </div>

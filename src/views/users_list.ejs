@@ -1,44 +1,44 @@
-<%- include('partials/header', { title: 'Users', active: 'users' }) %>
+<%- include('partials/header', { title: t('users.title'), active: 'users' }) %>
 
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
   <div>
-    <h1 class="text-2xl font-semibold text-gray-900">Users</h1>
-    <p class="text-sm text-gray-500 mt-1">Manage admin users and their access</p>
+    <h1 class="text-2xl font-semibold text-gray-900"><%= t('users.title') %></h1>
+    <p class="text-sm text-gray-500 mt-1"><%= t('pages.users_subtitle') %></p>
   </div>
   <a href="/users/new" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-add-user">
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
     </svg>
-    Add User
+    <%= t('users.add_user') %>
   </a>
 </div>
 
 <div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
   <form method="GET" action="/users" class="flex flex-wrap items-end gap-4">
     <div class="flex-1 min-w-[200px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('filters.search') %></label>
       <div class="relative">
         <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
-        <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="Search name, email, role..." class="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
+        <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="<%= t('users.search_placeholder') %>" class="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
       </div>
     </div>
     <div class="flex-1 min-w-[150px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Role</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('users.role') %></label>
       <select name="role_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-role">
-        <option value="">All Roles</option>
+        <option value=""><%= t('users.all_roles') %></option>
         <% roles.forEach(r => { %>
           <option value="<%= r.id %>" <%= filters.role_id == r.id ? 'selected' : '' %>><%= r.name %></option>
         <% }) %>
       </select>
     </div>
     <div class="flex-1 min-w-[150px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('users.status') %></label>
       <select name="is_active" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-active">
-        <option value="">All Statuses</option>
-        <option value="1" <%= filters.is_active === '1' ? 'selected' : '' %>>Active</option>
-        <option value="0" <%= filters.is_active === '0' ? 'selected' : '' %>>Inactive</option>
+        <option value=""><%= t('filters.all_statuses') %></option>
+        <option value="1" <%= filters.is_active === '1' ? 'selected' : '' %>><%= t('users.active') %></option>
+        <option value="0" <%= filters.is_active === '0' ? 'selected' : '' %>><%= t('users.inactive') %></option>
       </select>
     </div>
     <div class="flex gap-2">
@@ -46,18 +46,18 @@
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
         </svg>
-        Filter
+        <%= t('common.filter') %>
       </button>
-      <a href="/users" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear">Clear</a>
+      <a href="/users" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear"><%= t('common.clear') %></a>
     </div>
   </form>
 </div>
 
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
   <div class="overflow-x-auto">
-    <table class="w-full">
-      <thead>
-        <tr class="bg-gray-50">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
           <%
             const currentSort = filters.sort || 'created_at';
             const currentDir = filters.dir || 'desc';
@@ -75,29 +75,29 @@
               return currentDir === 'asc' ? '↑' : '↓';
             };
           %>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-start">
             <a href="<%= buildSortUrl('full_name') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-name">
-              User <%= sortIcon('full_name') %>
+              <%= t('users.full_name') %> <%= sortIcon('full_name') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-start">
             <a href="<%= buildSortUrl('email') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-email">
-              Email <%= sortIcon('email') %>
+              <%= t('common.email') %> <%= sortIcon('email') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Role</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Branch</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-start"><%= t('common.role') %></th>
+          <th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-start"><%= t('common.branch') %></th>
+          <th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-start">
             <a href="<%= buildSortUrl('is_active') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-status">
-              Status <%= sortIcon('is_active') %>
+              <%= t('common.status') %> <%= sortIcon('is_active') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-start">
             <a href="<%= buildSortUrl('last_login') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-login">
-              Last Login <%= sortIcon('last_login') %>
+              <%= t('users.last_login') %> <%= sortIcon('last_login') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+          <th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-end"><%= t('common.actions') %></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-200">
@@ -107,9 +107,9 @@
               <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
               </svg>
-              <p class="font-medium">No users found</p>
+              <p class="font-medium"><%= t('common.no_users_found') %></p>
               <% if (filters.search || filters.role_id || filters.is_active) { %>
-                <p class="text-sm mt-1">Try adjusting your search or filter criteria</p>
+                <p class="text-sm mt-1"><%= t('common.try_adjusting') %></p>
               <% } %>
             </td>
           </tr>
@@ -122,33 +122,33 @@
                     <%= user.full_name ? user.full_name.charAt(0).toUpperCase() : user.email.charAt(0).toUpperCase() %>
                   </div>
                   <div>
-                    <p class="text-sm font-medium text-gray-900"><%= user.full_name || 'No name' %></p>
-                    <p class="text-xs text-gray-500">ID: <%= user.id %></p>
+                    <p class="text-sm font-medium text-gray-900"><%= user.full_name || t('users.no_name') %></p>
+                    <p class="text-xs text-gray-500">ID: <span class="ltr-numbers"><%= user.id %></span></p>
                   </div>
                 </div>
               </td>
               <td class="px-5 py-4 text-sm text-gray-600"><%= user.email %></td>
               <td class="px-5 py-4">
-                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700"><%= user.role_name || 'No role' %></span>
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700"><%= user.role_name || t('users.no_role') %></span>
               </td>
-              <td class="px-5 py-4 text-sm text-gray-600"><%= user.branch_name || 'All branches' %></td>
+              <td class="px-5 py-4 text-sm text-gray-600"><%= user.branch_name || t('users.all_branches') %></td>
               <td class="px-5 py-4">
                 <% if (user.is_active) { %>
-                  <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Active</span>
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"><%= t('users.active') %></span>
                 <% } else { %>
-                  <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Inactive</span>
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700"><%= t('users.inactive') %></span>
                 <% } %>
               </td>
               <td class="px-5 py-4 text-sm text-gray-500">
-                <%= user.last_login ? new Date(user.last_login).toLocaleDateString() : 'Never' %>
+                <%= user.last_login ? formatDateTime(user.last_login) : t('users.never') %>
               </td>
-              <td class="px-5 py-4 text-right">
+              <td class="px-5 py-4">
                 <div class="flex items-center justify-end gap-2">
-                  <a href="/users/<%= user.id %>/edit" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-edit-<%= user.id %>">Edit</a>
+                  <a href="/users/<%= user.id %>/edit" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-edit-<%= user.id %>"><%= t('common.edit') %></a>
                   <% if (user.id !== currentUserId) { %>
                     <form method="POST" action="/users/<%= user.id %>/toggle" class="inline">
                       <button type="submit" class="px-3 py-1.5 text-sm font-medium <%= user.is_active ? 'text-red-600 border-red-200 hover:bg-red-50' : 'text-green-600 border-green-200 hover:bg-green-50' %> bg-white border rounded-lg" data-testid="button-toggle-<%= user.id %>">
-                        <%= user.is_active ? 'Deactivate' : 'Activate' %>
+                        <%= user.is_active ? t('users.deactivate') : t('users.activate') %>
                       </button>
                     </form>
                   <% } %>

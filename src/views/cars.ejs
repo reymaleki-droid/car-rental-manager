@@ -1,51 +1,51 @@
-<%- include('partials/header', { title: 'Vehicles', active: 'cars' }) %>
+<%- include('partials/header', { title: t('vehicles.title'), active: 'cars' }) %>
 
 <div class="flex items-center justify-between mb-6">
   <div>
-    <h1 class="text-2xl font-semibold text-gray-900">Vehicles</h1>
-    <p class="text-sm text-gray-500 mt-1">Manage your fleet inventory</p>
+    <h1 class="text-2xl font-semibold text-gray-900"><%= t('vehicles.title') %></h1>
+    <p class="text-sm text-gray-500 mt-1"><%= t('pages.cars_subtitle') %></p>
   </div>
   <a href="/cars/new" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors" data-testid="button-add-car">
     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
     </svg>
-    Add Vehicle
+    <%= t('vehicles.add_vehicle') %>
   </a>
 </div>
 
 <div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
   <form method="GET" action="/cars" class="flex flex-wrap items-end gap-4">
     <div class="flex-1 min-w-[200px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('filters.search') %></label>
       <div class="relative">
         <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
-        <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="Search brand, model, plate..." class="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
+        <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="<%= t('filters.search_placeholder_cars') %>" class="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
       </div>
     </div>
     <div class="flex-1 min-w-[150px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Branch</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('vehicles.branch') %></label>
       <select name="branch_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-branch">
-        <option value="">All Branches</option>
+        <option value=""><%= t('filters.all_branches') %></option>
         <% branches.forEach(b => { %>
           <option value="<%= b.id %>" <%= filters.branch_id == b.id ? 'selected' : '' %>><%= b.name %></option>
         <% }) %>
       </select>
     </div>
     <div class="flex-1 min-w-[150px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('vehicles.status') %></label>
       <select name="status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-status">
-        <option value="">All Statuses</option>
+        <option value=""><%= t('filters.all_statuses') %></option>
         <% statuses.forEach(s => { %>
           <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
         <% }) %>
       </select>
     </div>
     <div class="flex-1 min-w-[150px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('vehicles.category') %></label>
       <select name="category" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-category">
-        <option value="">All Categories</option>
+        <option value=""><%= t('filters.all_categories') %></option>
         <% categories.forEach(c => { %>
           <option value="<%= c %>" <%= filters.category === c ? 'selected' : '' %>><%= c %></option>
         <% }) %>
@@ -56,9 +56,9 @@
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
         </svg>
-        Filter
+        <%= t('common.filter') %>
       </button>
-      <a href="/cars" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear">Clear</a>
+      <a href="/cars" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear"><%= t('common.clear') %></a>
     </div>
   </form>
 </div>
@@ -87,31 +87,31 @@
           %>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('brand') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-brand">
-              Vehicle <%= sortIcon('brand') %>
+              <%= t('common.vehicle') %> <%= sortIcon('brand') %>
             </a>
           </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('plate_number') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-plate">
-              Plate <%= sortIcon('plate_number') %>
+              <%= t('common.plate') %> <%= sortIcon('plate_number') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Branch</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.branch') %></th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('category') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-category">
-              Category <%= sortIcon('category') %>
+              <%= t('common.category') %> <%= sortIcon('category') %>
             </a>
           </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('daily_price') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-price">
-              Daily Rate <%= sortIcon('daily_price') %>
+              <%= t('common.daily_price') %> <%= sortIcon('daily_price') %>
             </a>
           </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('status') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-status">
-              Status <%= sortIcon('status') %>
+              <%= t('common.status') %> <%= sortIcon('status') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.actions') %></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-200">
@@ -123,11 +123,11 @@
                 <circle cx="7" cy="17" r="2"/>
                 <circle cx="17" cy="17" r="2"/>
               </svg>
-              <p class="font-medium">No vehicles found</p>
+              <p class="font-medium"><%= t('common.no_vehicles_found') %></p>
               <% if (filters.search || filters.branch_id || filters.status || filters.category) { %>
-                <p class="text-sm mt-1">Try adjusting your search or filter criteria</p>
+                <p class="text-sm mt-1"><%= t('common.try_adjusting') %></p>
               <% } else { %>
-                <p class="text-sm mt-1">Add your first vehicle to get started</p>
+                <p class="text-sm mt-1"><%= t('vehicles.add_first_vehicle') %></p>
               <% } %>
             </td>
           </tr>
@@ -177,8 +177,8 @@
               </td>
               <td class="px-5 py-4 text-right">
                 <div class="flex items-center justify-end gap-2">
-                  <a href="/cars/<%= car.id %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100" data-testid="button-view-<%= car.id %>">View</a>
-                  <a href="/cars/<%= car.id %>/edit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-edit-<%= car.id %>">Edit</a>
+                  <a href="/cars/<%= car.id %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100" data-testid="button-view-<%= car.id %>"><%= t('common.view') %></a>
+                  <a href="/cars/<%= car.id %>/edit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-edit-<%= car.id %>"><%= t('common.edit') %></a>
                 </div>
               </td>
             </tr>

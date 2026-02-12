@@ -2,7 +2,14 @@
 <html lang="<%= typeof currentLocale !== 'undefined' ? currentLocale : 'en' %>" dir="<%= typeof isRTL !== 'undefined' && isRTL ? 'rtl' : 'ltr' %>">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RentOS">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <title><%= typeof title !== 'undefined' ? title + ' - ' : '' %>RentOS Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +37,13 @@
     .animate-fadeIn { animation: fadeIn 0.2s ease-out; }
     @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
     .animate-slideIn { animation: slideIn 0.3s ease-out; }
+    /* Force LTR for numbers, phone numbers, prices, dates, IDs */
+    .ltr-numbers { direction: ltr !important; unicode-bidi: embed; display: inline-block; }
+    [dir="rtl"] .font-mono,
+    [dir="rtl"] input[type="tel"],
+    [dir="rtl"] input[type="number"],
+    [dir="rtl"] .text-sm.font-mono,
+    [dir="rtl"] .text-xs.font-mono { direction: ltr; text-align: left; unicode-bidi: embed; }
   </style>
 </head>
 <body class="font-sans bg-gray-50 text-gray-900 antialiased">
@@ -48,7 +62,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <input type="text" placeholder="Search vehicles, bookings, customers..." class="w-80 pl-10 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" data-testid="input-global-search">
+            <input type="text" placeholder="<%= t('common.global_search_placeholder') %>" class="w-80 pl-10 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" data-testid="input-global-search">
           </div>
         </div>
         <div class="flex items-center gap-3">

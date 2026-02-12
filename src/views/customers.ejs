@@ -1,45 +1,45 @@
-<%- include('partials/header', { title: 'Customers', active: 'customers' }) %>
+<%- include('partials/header', { title: t('customers.title'), active: 'customers' }) %>
 
 <div class="flex items-center justify-between mb-6">
   <div>
-    <h1 class="text-2xl font-semibold text-gray-900">Customers</h1>
-    <p class="text-sm text-gray-500 mt-1">Manage your customer database</p>
+    <h1 class="text-2xl font-semibold text-gray-900"><%= t('customers.title') %></h1>
+    <p class="text-sm text-gray-500 mt-1"><%= t('pages.customers_subtitle') %></p>
   </div>
   <button onclick="showAddCustomerModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors" data-testid="button-add-customer">
     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
     </svg>
-    Add Customer
+    <%= t('customers.add_customer') %>
   </button>
 </div>
 
 <div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
   <form method="GET" action="/customers" class="flex flex-wrap items-end gap-4">
     <div class="flex-1 min-w-[200px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('filters.search') %></label>
       <div class="relative">
         <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
-        <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="Search name, phone, email, license..." class="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
+        <input type="text" name="search" value="<%= filters.search || '' %>" placeholder="<%= t('filters.search_placeholder_customers') %>" class="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
       </div>
     </div>
     <div class="flex-1 min-w-[150px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Risk Level</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.risk_level') %></label>
       <select name="risk_level" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-risk">
-        <option value="">All Customers</option>
-        <option value="low" <%= filters.risk_level === 'low' ? 'selected' : '' %>>Low Risk (0-25)</option>
-        <option value="medium" <%= filters.risk_level === 'medium' ? 'selected' : '' %>>Medium Risk (26-50)</option>
-        <option value="high" <%= filters.risk_level === 'high' ? 'selected' : '' %>>High Risk (51+)</option>
-        <option value="blacklisted" <%= filters.risk_level === 'blacklisted' ? 'selected' : '' %>>Blacklisted</option>
+        <option value=""><%= t('customers.all_customers') %></option>
+        <option value="low" <%= filters.risk_level === 'low' ? 'selected' : '' %>><%= t('customers.low_risk') %></option>
+        <option value="medium" <%= filters.risk_level === 'medium' ? 'selected' : '' %>><%= t('customers.medium_risk') %></option>
+        <option value="high" <%= filters.risk_level === 'high' ? 'selected' : '' %>><%= t('customers.high_risk') %></option>
+        <option value="blacklisted" <%= filters.risk_level === 'blacklisted' ? 'selected' : '' %>><%= t('customers.blacklisted') %></option>
       </select>
     </div>
     <div class="flex-1 min-w-[140px]">
-      <label class="block text-sm font-medium text-gray-700 mb-1">Customer Type</label>
+      <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.customer_type') %></label>
       <select name="customer_type" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="filter-type">
-        <option value="">All Types</option>
-        <option value="individual" <%= filters.customer_type === 'individual' ? 'selected' : '' %>>Individual</option>
-        <option value="corporate" <%= filters.customer_type === 'corporate' ? 'selected' : '' %>>Corporate</option>
+        <option value=""><%= t('customers.all_types') %></option>
+        <option value="individual" <%= filters.customer_type === 'individual' ? 'selected' : '' %>><%= t('customers.individual') %></option>
+        <option value="corporate" <%= filters.customer_type === 'corporate' ? 'selected' : '' %>><%= t('customers.corporate') %></option>
       </select>
     </div>
     <div class="flex gap-2">
@@ -47,9 +47,9 @@
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
         </svg>
-        Filter
+        <%= t('common.filter') %>
       </button>
-      <a href="/customers" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear">Clear</a>
+      <a href="/customers" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-clear"><%= t('common.clear') %></a>
     </div>
   </form>
 </div>
@@ -78,41 +78,41 @@
           %>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('full_name') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-name">
-              Name <%= sortIcon('full_name') %>
+              <%= t('common.name') %> <%= sortIcon('full_name') %>
             </a>
           </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('phone') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-phone">
-              Phone <%= sortIcon('phone') %>
+              <%= t('common.phone') %> <%= sortIcon('phone') %>
             </a>
           </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('email') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-email">
-              Email <%= sortIcon('email') %>
+              <%= t('common.email') %> <%= sortIcon('email') %>
             </a>
           </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('license_number') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-license">
-              License <%= sortIcon('license_number') %>
+              <%= t('customers.license_number') %> <%= sortIcon('license_number') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Country</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('customers.country') %></th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('total_bookings') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-bookings">
-              Bookings <%= sortIcon('total_bookings') %>
+              <%= t('bookings.title') %> <%= sortIcon('total_bookings') %>
             </a>
           </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('total_revenue') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-revenue">
-              Revenue <%= sortIcon('total_revenue') %>
+              <%= t('dashboard.total_revenue') %> <%= sortIcon('total_revenue') %>
             </a>
           </th>
           <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
             <a href="<%= buildSortUrl('risk_score') %>" class="flex items-center gap-1 hover:text-gray-700" data-testid="sort-risk">
-              Risk <%= sortIcon('risk_score') %>
+              <%= t('customers.risk_score') %> <%= sortIcon('risk_score') %>
             </a>
           </th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Tags</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('customers.tags') %></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-200">
@@ -122,11 +122,11 @@
               <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
               </svg>
-              <p class="font-medium">No customers found</p>
+              <p class="font-medium"><%= t('common.no_customers_found') %></p>
               <% if (filters.search) { %>
-                <p class="text-sm mt-1">Try adjusting your search criteria</p>
+                <p class="text-sm mt-1"><%= t('common.try_adjusting') %></p>
               <% } else { %>
-                <p class="text-sm mt-1">Add your first customer to get started</p>
+                <p class="text-sm mt-1"><%= t('customers.add_first_customer') %></p>
               <% } %>
             </td>
           </tr>
@@ -134,21 +134,21 @@
           <% customers.forEach(customer => { %>
             <tr class="hover:bg-gray-50 transition-colors" data-testid="row-customer-<%= customer.id %>">
               <td class="px-5 py-4 text-sm font-semibold text-gray-900"><%= customer.display_name || customer.full_name || customer.name %></td>
-              <td class="px-5 py-4 text-sm text-gray-600"><%= customer.phone %></td>
+              <td class="px-5 py-4 text-sm text-gray-600 ltr-numbers"><%= customer.phone %></td>
               <td class="px-5 py-4 text-sm text-gray-600"><%= customer.email || '-' %></td>
               <td class="px-5 py-4 text-sm font-mono text-gray-600"><%= customer.license_number %></td>
               <td class="px-5 py-4 text-sm text-gray-600"><%= customer.license_country || customer.country || '-' %></td>
               <td class="px-5 py-4 text-sm">
-                <span class="font-medium text-gray-900"><%= customer.total_bookings || 0 %></span>
+                <span class="font-medium text-gray-900 ltr-numbers"><%= customer.total_bookings || 0 %></span>
               </td>
               <td class="px-5 py-4 text-sm">
-                <span class="font-medium text-gray-900">AED <%= Number(customer.total_revenue || 0).toFixed(0) %></span>
+                <span class="font-medium text-gray-900 ltr-numbers">AED <%= Number(customer.total_revenue || 0).toFixed(0) %></span>
               </td>
               <td class="px-5 py-4">
                 <% const riskScore = customer.risk_score || 0;
                    const isBlacklisted = customer.is_blacklisted === 1;
                    const riskColor = isBlacklisted ? 'bg-black text-white' : riskScore > 50 ? 'bg-red-100 text-red-700' : riskScore > 25 ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700';
-                   const riskLabel = isBlacklisted ? 'BLOCKED' : riskScore; %>
+                   const riskLabel = isBlacklisted ? t('customers.blocked') : riskScore; %>
                 <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium <%= riskColor %>"><%= riskLabel %></span>
               </td>
               <td class="px-5 py-4">
@@ -176,7 +176,7 @@
 <div id="addCustomerModal" class="fixed inset-0 bg-black/50 z-50 items-center justify-center hidden">
   <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
     <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-      <h3 class="text-lg font-semibold text-gray-900">Add New Customer</h3>
+      <h3 class="text-lg font-semibold text-gray-900"><%= t('customers.add_new_customer') %></h3>
       <button onclick="hideAddCustomerModal()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -186,42 +186,87 @@
     <form method="POST" action="/customers/add">
       <div class="p-6 space-y-4">
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Full Name <span class="text-red-500">*</span></label>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.full_name_required') %> <span class="text-red-500">*</span></label>
           <input type="text" name="full_name" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required data-testid="input-customer-name">
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Phone <span class="text-red-500">*</span></label>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.phone_required') %> <span class="text-red-500">*</span></label>
             <input type="tel" name="phone" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required data-testid="input-customer-phone">
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.email_optional') %></label>
             <input type="email" name="email" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-customer-email">
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">License Number <span class="text-red-500">*</span></label>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.license_number') %> <span class="text-red-500">*</span></label>
             <input type="text" name="license_number" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required data-testid="input-license">
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">License Country</label>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.license_expiry') %></label>
+            <input type="date" name="license_expiry" placeholder="dd/mm/yyyy" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-license-expiry">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.license_type') %></label>
+            <select name="license_type" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-license-type">
+              <option value="">Select type</option>
+              <option value="UAE"><%= t('customers.license_type_uae') %></option>
+              <option value="GCC"><%= t('customers.license_type_gcc') %></option>
+              <option value="INTERNATIONAL"><%= t('customers.license_type_international') %></option>
+              <option value="TOURIST"><%= t('customers.license_type_tourist') %></option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.license_country') %></label>
             <input type="text" name="license_country" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-country">
           </div>
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.emirates_id') %></label>
+            <input type="text" name="emirates_id_number" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="784-XXXX-XXXXXXX-X" data-testid="input-emirates-id">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.emirates_id_expiry') %></label>
+            <input type="date" name="emirates_id_expiry" placeholder="dd/mm/yyyy" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-emirates-id-expiry">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.residency_status') %></label>
+            <select name="residency_status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-residency-status">
+              <option value="">Select status</option>
+              <option value="RESIDENT"><%= t('customers.residency_resident') %></option>
+              <option value="GCC"><%= t('customers.residency_gcc') %></option>
+              <option value="TOURIST"><%= t('customers.residency_tourist') %></option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.passport_number') %></label>
+            <input type="text" name="passport_number" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-passport">
+          </div>
+        </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Document URL</label>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.passport_expiry') %></label>
+          <input type="date" name="passport_expiry" placeholder="dd/mm/yyyy" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-passport-expiry">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.document_url') %></label>
           <input type="url" name="document_url" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="https://..." data-testid="input-document-url">
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Tags</label>
-          <input type="text" name="tags" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="VIP, Frequent, Corporate (comma-separated)" data-testid="input-tags">
-          <p class="mt-1 text-xs text-gray-500">Enter tags separated by commas</p>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('customers.tags') %></label>
+          <input type="text" name="tags" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="<%= t('customers.tags_placeholder') %>" data-testid="input-tags">
+          <p class="mt-1 text-xs text-gray-500"><%= t('customers.tags_help') %></p>
         </div>
       </div>
       <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
-        <button type="button" onclick="hideAddCustomerModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
-        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save-customer">Add Customer</button>
+        <button type="button" onclick="hideAddCustomerModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"><%= t('customers.cancel') %></button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-save-customer"><%= t('customers.add_customer') %></button>
       </div>
     </form>
   </div>

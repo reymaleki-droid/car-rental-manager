@@ -2,14 +2,14 @@
 
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900">Inspections</h1>
-    <p class="text-sm text-gray-500 mt-1">Pre-rental and post-rental vehicle inspections</p>
+    <h1 class="text-2xl font-bold text-gray-900"><%= t('inspections.title') %></h1>
+    <p class="text-sm text-gray-500 mt-1"><%= t('inspections.subtitle') %></p>
   </div>
   <a href="/inspections/new" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors" data-testid="button-add-inspection">
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
     </svg>
-    New Inspection
+    <%= t('inspections.new_inspection') %>
   </a>
 </div>
 
@@ -17,34 +17,34 @@
 <div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
   <form method="GET" class="flex flex-wrap items-end gap-4">
     <div class="flex-1 min-w-[200px]">
-      <label class="block text-xs font-medium text-gray-600 mb-1">Search</label>
-      <input type="text" name="search" value="<%= search || '' %>" placeholder="Vehicle, booking..." class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
+      <label class="block text-xs font-medium text-gray-600 mb-1"><%= t('filters.search') %></label>
+      <input type="text" name="search" value="<%= search || '' %>" placeholder="<%= t('inspections.search_placeholder') %>" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-search">
     </div>
     <div class="w-40">
-      <label class="block text-xs font-medium text-gray-600 mb-1">Type</label>
+      <label class="block text-xs font-medium text-gray-600 mb-1"><%= t('inspections.inspection_type') %></label>
       <select name="type" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-type">
-        <option value="">All Types</option>
-        <option value="pre_rental" <%= typeFilter === 'pre_rental' ? 'selected' : '' %>>Pre-Rental</option>
-        <option value="post_rental" <%= typeFilter === 'post_rental' ? 'selected' : '' %>>Post-Rental</option>
-        <option value="periodic" <%= typeFilter === 'periodic' ? 'selected' : '' %>>Periodic</option>
-        <option value="damage_assessment" <%= typeFilter === 'damage_assessment' ? 'selected' : '' %>>Damage Assessment</option>
+        <option value=""><%= t('inspections.all_types') %></option>
+        <option value="pre_rental" <%= typeFilter === 'pre_rental' ? 'selected' : '' %>><%= t('inspections.type_pre_rental') %></option>
+        <option value="post_rental" <%= typeFilter === 'post_rental' ? 'selected' : '' %>><%= t('inspections.type_post_rental') %></option>
+        <option value="periodic" <%= typeFilter === 'periodic' ? 'selected' : '' %>><%= t('inspections.type_periodic') %></option>
+        <option value="damage_assessment" <%= typeFilter === 'damage_assessment' ? 'selected' : '' %>><%= t('inspections.type_damage_assessment') %></option>
       </select>
     </div>
     <div class="w-40">
-      <label class="block text-xs font-medium text-gray-600 mb-1">Status</label>
+      <label class="block text-xs font-medium text-gray-600 mb-1"><%= t('filters.status') %></label>
       <select name="status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-status">
-        <option value="">All Status</option>
-        <option value="pending" <%= statusFilter === 'pending' ? 'selected' : '' %>>Pending</option>
-        <option value="in_progress" <%= statusFilter === 'in_progress' ? 'selected' : '' %>>In Progress</option>
-        <option value="completed" <%= statusFilter === 'completed' ? 'selected' : '' %>>Completed</option>
+        <option value=""><%= t('filters.all_status') %></option>
+        <option value="pending" <%= statusFilter === 'pending' ? 'selected' : '' %>><%= t('filters.pending') %></option>
+        <option value="in_progress" <%= statusFilter === 'in_progress' ? 'selected' : '' %>><%= t('filters.in_progress') %></option>
+        <option value="completed" <%= statusFilter === 'completed' ? 'selected' : '' %>><%= t('filters.completed') %></option>
       </select>
     </div>
     <div class="flex gap-2">
       <button type="submit" class="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors" data-testid="button-filter">
-        Filter
+        <%= t('filters.apply') %>
       </button>
       <a href="/inspections" class="px-4 py-2 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors" data-testid="button-clear">
-        Clear
+        <%= t('filters.clear') %>
       </a>
     </div>
   </form>
@@ -58,27 +58,27 @@
         <tr>
           <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
             <a href="?sort=id&dir=<%= sort === 'id' && dir === 'asc' ? 'desc' : 'asc' %>&search=<%= search || '' %>&type=<%= typeFilter || '' %>&status=<%= statusFilter || '' %>" class="flex items-center gap-1 hover:text-gray-900">
-              ID
+              <%= t('common.id') %>
               <% if (sort === 'id') { %>
                 <span class="text-blue-600"><%= dir === 'asc' ? '↑' : '↓' %></span>
               <% } %>
             </a>
           </th>
-          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Vehicle</th>
-          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Type</th>
-          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Booking</th>
-          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Odometer</th>
-          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Fuel</th>
-          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider"><%= t('vehicles.vehicle') %></th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider"><%= t('inspections.inspection_type') %></th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider"><%= t('inspections.linked_booking') %></th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider"><%= t('inspections.odometer') %></th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider"><%= t('inspections.fuel_level') %></th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider"><%= t('filters.status') %></th>
           <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
             <a href="?sort=created_at&dir=<%= sort === 'created_at' && dir === 'asc' ? 'desc' : 'asc' %>&search=<%= search || '' %>&type=<%= typeFilter || '' %>&status=<%= statusFilter || '' %>" class="flex items-center gap-1 hover:text-gray-900">
-              Date
+              <%= t('common.date') %>
               <% if (sort === 'created_at') { %>
                 <span class="text-blue-600"><%= dir === 'asc' ? '↑' : '↓' %></span>
               <% } %>
             </a>
           </th>
-          <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
+          <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider"><%= t('common.actions') %></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-200">
@@ -88,8 +88,8 @@
               <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
               </svg>
-              <p class="text-gray-500 font-medium">No inspections found</p>
-              <p class="text-sm text-gray-400 mt-1">Create a new inspection to get started</p>
+              <p class="text-gray-500 font-medium"><%= t('inspections.no_inspections') %></p>
+              <p class="text-sm text-gray-400 mt-1"><%= t('inspections.create_inspection_prompt') %></p>
             </td>
           </tr>
         <% } else { %>
@@ -111,10 +111,10 @@
                     'damage_assessment': 'bg-orange-100 text-orange-700'
                   };
                   const typeLabels = {
-                    'pre_rental': 'Pre-Rental',
-                    'post_rental': 'Post-Rental',
-                    'periodic': 'Periodic',
-                    'damage_assessment': 'Damage'
+                    'pre_rental': t('inspections.type_pre_rental'),
+                    'post_rental': t('inspections.type_post_rental'),
+                    'periodic': t('inspections.type_periodic'),
+                    'damage_assessment': t('inspections.type_damage_assessment')
                   };
                 %>
                 <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full <%= typeColors[insp.inspection_type] || 'bg-gray-100 text-gray-700' %>">
@@ -156,7 +156,7 @@
                 </span>
               </td>
               <td class="px-4 py-3">
-                <span class="text-sm text-gray-600"><%= new Date(insp.created_at).toLocaleDateString() %></span>
+                <span class="text-sm text-gray-600"><%= formatDate(insp.created_at) %></span>
               </td>
               <td class="px-4 py-3 text-right">
                 <div class="flex items-center justify-end gap-2">

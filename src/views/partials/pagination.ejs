@@ -1,18 +1,18 @@
 <% if (typeof pagination !== 'undefined' && pagination.totalPages > 0) { %>
 <div class="flex flex-col sm:flex-row items-center justify-between gap-4 px-5 py-4 border-t border-gray-200 bg-gray-50">
   <div class="flex items-center gap-2 text-sm text-gray-600">
-    <span>Showing</span>
+    <span><%= t('common.showing') %></span>
     <span class="font-medium"><%= ((pagination.page - 1) * pagination.limit) + 1 %></span>
-    <span>to</span>
+    <span><%= t('common.to') %></span>
     <span class="font-medium"><%= Math.min(pagination.page * pagination.limit, pagination.total) %></span>
-    <span>of</span>
+    <span><%= t('common.of') %></span>
     <span class="font-medium"><%= pagination.total %></span>
-    <span>results</span>
+    <span><%= t('common.results') %></span>
   </div>
   
   <div class="flex items-center gap-2">
     <div class="flex items-center gap-1 mr-4">
-      <label class="text-sm text-gray-600">Show:</label>
+      <label class="text-sm text-gray-600"><%= t('common.show') %>:</label>
       <select onchange="updatePageSize(this.value)" class="px-2 py-1 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" data-testid="select-page-size">
         <option value="10" <%= pagination.limit === 10 ? 'selected' : '' %>>10</option>
         <option value="25" <%= pagination.limit === 25 ? 'selected' : '' %>>25</option>

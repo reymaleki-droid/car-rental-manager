@@ -6,7 +6,7 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
       </svg>
-      Back to Bookings
+      <%= t('common.back_to_bookings') %>
     </a>
     <h1 class="text-2xl font-semibold text-gray-900">Booking #<%= booking.id %></h1>
   </div>
@@ -14,71 +14,129 @@
     <% if (booking.status === 'CONFIRMED' || booking.status === 'PENDING') { %>
       <form method="POST" action="/booking/<%= booking.id %>/status" class="inline">
         <input type="hidden" name="status" value="ACTIVE">
-        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700" data-testid="button-start-rental">Start Rental</button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700" data-testid="button-start-rental"><%= t('bookings.start_rental') %></button>
       </form>
     <% } %>
     <% if (booking.status === 'ACTIVE') { %>
       <form method="POST" action="/booking/<%= booking.id %>/status" class="inline">
         <input type="hidden" name="status" value="COMPLETED">
-        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-complete">Complete</button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-complete"><%= t('bookings.complete') %></button>
       </form>
     <% } %>
     <% if (booking.status !== 'COMPLETED' && booking.status !== 'CANCELLED') { %>
       <form method="POST" action="/booking/<%= booking.id %>/status" class="inline">
         <input type="hidden" name="status" value="CANCELLED">
-        <button type="submit" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-cancel-booking">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-cancel-booking"><%= t('bookings.cancel_booking') %></button>
       </form>
     <% } %>
-    <button onclick="showDamageModal()" class="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50" data-testid="button-report-damage">Report Damage</button>
-    <a href="/fines/new?booking_id=<%= booking.id %>" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-add-fine">Add Fine</a>
+    <button onclick="showDamageModal()" class="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50" data-testid="button-report-damage"><%= t('bookings.report_damage') %></button>
+    <a href="/fines/new?booking_id=<%= booking.id %>" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-add-fine"><%= t('bookings.add_fine') %></a>
   </div>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
   <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
     <div class="px-5 py-4 border-b border-gray-200 bg-gray-50">
-      <h2 class="text-sm font-semibold text-gray-900">Booking Information</h2>
+      <h2 class="text-sm font-semibold text-gray-900"><%= t('bookings.booking_information') %></h2>
     </div>
     <div class="p-5 space-y-3">
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Status</span>
+        <span class="text-sm text-gray-500"><%= t('filters.status') %></span>
         <% const statusColor = booking.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 
            booking.status === 'ACTIVE' || booking.status === 'CONFIRMED' ? 'bg-blue-100 text-blue-700' :
            booking.status === 'CANCELLED' || booking.status === 'OVERDUE' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'; %>
         <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium <%= statusColor %>"><%= booking.status %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Branch</span>
+        <span class="text-sm text-gray-500"><%= t('vehicles.branch') %></span>
         <span class="text-sm font-medium text-gray-900"><%= booking.branch_name || '-' %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Start Date</span>
-        <span class="text-sm text-gray-900"><%= new Date(booking.start_datetime).toLocaleDateString() %></span>
+        <span class="text-sm text-gray-500"><%= t('bookings.start_date') %></span>
+        <span class="text-sm text-gray-900"><%= formatDate(booking.start_datetime) %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">End Date</span>
-        <span class="text-sm text-gray-900"><%= new Date(booking.end_datetime).toLocaleDateString() %></span>
+        <span class="text-sm text-gray-500"><%= t('bookings.end_date') %></span>
+        <span class="text-sm text-gray-900"><%= formatDate(booking.end_datetime) %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Pickup</span>
+        <span class="text-sm text-gray-500"><%= t('bookings.pickup') %></span>
         <span class="text-sm text-gray-900"><%= booking.pickup_location || '-' %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Drop-off</span>
+        <span class="text-sm text-gray-500"><%= t('bookings.dropoff') %></span>
         <span class="text-sm text-gray-900"><%= booking.dropoff_location || '-' %></span>
       </div>
-      <div class="pt-3 border-t border-gray-200">
-        <div class="flex justify-between items-center">
-          <span class="text-sm text-gray-500">Daily Rate</span>
-          <span class="text-sm text-gray-900">AED <%= (booking.base_daily_price || 0).toFixed(0) %></span>
+      <div class="pt-3 border-t border-gray-200 space-y-2">
+        <!-- Rental Charges -->
+        <div class="pb-2">
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2"><%= t('bookings.rental_charges') %></p>
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-500"><%= t('pricing.subtotal') %></span>
+            <span class="text-sm text-gray-900 ltr-numbers"><%= formatCurrency(booking.subtotal || 0) %></span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-500"><%= t('pricing.vat') %> (5%)</span>
+            <span class="text-sm text-gray-900 ltr-numbers"><%= formatCurrency(booking.tax_amount || 0) %></span>
+          </div>
+          <div class="flex justify-between items-center pt-1 border-t border-gray-200">
+            <span class="text-sm font-medium text-gray-700"><%= t('pricing.total_incl_vat') %></span>
+            <span class="text-sm font-semibold text-gray-900 ltr-numbers"><%= formatCurrency(booking.total_price) %></span>
+          </div>
         </div>
-        <div class="flex justify-between items-center mt-2">
-          <span class="text-sm text-gray-500">Deposit</span>
-          <span class="text-sm text-gray-900">AED <%= (booking.deposit_amount || 0).toFixed(0) %></span>
+        
+        <!-- Operational Charges -->
+        <% const hasOperationalCharges = (booking.extra_km_charged || 0) > 0 || (booking.refuel_charged || 0) > 0; %>
+        <% if (hasOperationalCharges) { %>
+        <div class="pt-2 pb-2 border-t border-gray-200">
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2"><%= t('operations.operational_charges') %></p>
+          <% if ((booking.extra_km_charged || 0) > 0) { %>
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-500"><%= t('operations.extra_km_charged') %></span>
+            <span class="text-sm text-orange-600 ltr-numbers"><%= formatCurrency(booking.extra_km_charged) %></span>
+          </div>
+          <% } %>
+          <% if ((booking.refuel_charged || 0) > 0) { %>
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-500"><%= t('operations.refuel_charged') %></span>
+            <span class="text-sm text-orange-600 ltr-numbers"><%= formatCurrency(booking.refuel_charged) %></span>
+          </div>
+          <% } %>
         </div>
-        <div class="flex justify-between items-center mt-2">
-          <span class="text-sm font-medium text-gray-900">Total Price</span>
-          <span class="text-lg font-bold text-blue-600">AED <%= booking.total_price.toFixed(0) %></span>
+        <% } %>
+        
+        <!-- Toll Charges -->
+        <% if (typeof tollTotal !== 'undefined' && tollTotal > 0) { %>
+        <div class="pt-2 pb-2 border-t border-gray-200">
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-500"><%= t('tolls.toll_charges') %></span>
+            <span class="text-sm text-purple-600 ltr-numbers"><%= formatCurrency(tollTotal) %></span>
+          </div>
+        </div>
+        <% } %>
+        
+        <!-- Grand Total -->
+        <% 
+          const rentalTotal = booking.total_price || 0;
+          const operationalTotal = (booking.extra_km_charged || 0) + (booking.refuel_charged || 0);
+          const tollsTotal = typeof tollTotal !== 'undefined' ? tollTotal : 0;
+          const grandTotal = rentalTotal + operationalTotal + tollsTotal;
+          const depositPaid = booking.deposit_amount || 0;
+          const balanceDue = grandTotal - depositPaid;
+        %>
+        <div class="pt-3 border-t-2 border-gray-300">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-sm font-medium text-gray-700"><%= t('bookings.grand_total') %></span>
+            <span class="text-base font-bold text-gray-900 ltr-numbers"><%= formatCurrency(grandTotal) %></span>
+          </div>
+          <div class="flex justify-between items-center text-green-600">
+            <span class="text-sm"><%= t('bookings.deposit') %> <%= t('reports.paid') %></span>
+            <span class="text-sm font-semibold ltr-numbers">-<%= formatCurrency(depositPaid) %></span>
+          </div>
+          <div class="flex justify-between items-center pt-2 mt-2 border-t border-gray-300">
+            <span class="text-base font-semibold text-gray-900"><%= t('bookings.balance_due') %></span>
+            <span class="text-lg font-bold <%= balanceDue > 0 ? 'text-red-600' : 'text-green-600' %> ltr-numbers"><%= formatCurrency(Math.max(0, balanceDue)) %></span>
+          </div>
         </div>
       </div>
     </div>
@@ -86,27 +144,27 @@
 
   <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
     <div class="px-5 py-4 border-b border-gray-200 bg-gray-50">
-      <h2 class="text-sm font-semibold text-gray-900">Customer</h2>
+      <h2 class="text-sm font-semibold text-gray-900"><%= t('bookings.customer_information') %></h2>
     </div>
     <div class="p-5 space-y-3">
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Name</span>
+        <span class="text-sm text-gray-500"><%= t('common.name') %></span>
         <span class="text-sm font-medium text-gray-900"><%= booking.customer_name %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Phone</span>
+        <span class="text-sm text-gray-500"><%= t('common.phone') %></span>
         <span class="text-sm text-gray-900"><%= booking.customer_phone %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Email</span>
+        <span class="text-sm text-gray-500"><%= t('common.email') %></span>
         <span class="text-sm text-gray-900"><%= booking.customer_email || '-' %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">License</span>
+        <span class="text-sm text-gray-500"><%= t('bookings.license') %></span>
         <span class="text-sm font-mono text-gray-900"><%= booking.license_number %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Country</span>
+        <span class="text-sm text-gray-500"><%= t('customers.country') %></span>
         <span class="text-sm text-gray-900"><%= booking.license_country || '-' %></span>
       </div>
     </div>
@@ -114,19 +172,19 @@
 
   <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
     <div class="px-5 py-4 border-b border-gray-200 bg-gray-50">
-      <h2 class="text-sm font-semibold text-gray-900">Vehicle</h2>
+      <h2 class="text-sm font-semibold text-gray-900"><%= t('bookings.vehicle_information') %></h2>
     </div>
     <div class="p-5 space-y-3">
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Vehicle</span>
+        <span class="text-sm text-gray-500"><%= t('common.vehicle') %></span>
         <span class="text-sm font-medium text-gray-900"><%= booking.brand %> <%= booking.model %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Plate Number</span>
+        <span class="text-sm text-gray-500"><%= t('bookings.plate_number') %></span>
         <span class="text-sm font-mono text-gray-900"><%= booking.plate_number %></span>
       </div>
       <div class="flex justify-between items-center">
-        <span class="text-sm text-gray-500">Category</span>
+        <span class="text-sm text-gray-500"><%= t('common.category') %></span>
         <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700"><%= booking.category %></span>
       </div>
     </div>
@@ -135,14 +193,14 @@
 
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
   <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
-    <h2 class="text-lg font-semibold text-gray-900">Damage Reports (<%= damages.length %>)</h2>
+    <h2 class="text-lg font-semibold text-gray-900"><%= t('bookings.damage_reports') %> (<%= damages.length %>)</h2>
   </div>
   <% if (damages.length === 0) { %>
     <div class="p-8 text-center text-gray-500">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
       </svg>
-      <p class="font-medium">No damage reports</p>
+      <p class="font-medium"><%= t('bookings.no_damage_reports') %></p>
     </div>
   <% } else { %>
     <div class="p-5 space-y-4">
@@ -159,12 +217,12 @@
               <% const damageStatusColor = damage.status === 'reported' ? 'bg-amber-100 text-amber-700' : damage.status === 'resolved' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'; %>
               <span class="inline-flex px-2 py-0.5 rounded text-xs font-medium <%= damageStatusColor %>"><%= damage.status %></span>
             </div>
-            <p class="text-sm text-gray-500"><%= new Date(damage.created_at).toLocaleString() %></p>
+            <p class="text-sm text-gray-500"><%= formatDateTime(damage.created_at) %></p>
             <% if (damage.description) { %>
               <p class="text-sm text-gray-700 mt-2"><%= damage.description %></p>
             <% } %>
             <% if (damage.amount > 0) { %>
-              <p class="text-sm font-semibold text-gray-900 mt-2">Amount: AED <%= damage.amount.toFixed(0) %></p>
+              <p class="text-sm font-semibold text-gray-900 mt-2"><%= t('bookings.amount') %>: AED <%= damage.amount.toFixed(0) %></p>
             <% } %>
           </div>
         </div>
@@ -176,17 +234,17 @@
 <% if (typeof fines !== 'undefined' && fines.length > 0) { %>
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
   <div class="px-5 py-4 border-b border-gray-200">
-    <h2 class="text-lg font-semibold text-gray-900">Fines (<%= fines.length %>)</h2>
+    <h2 class="text-lg font-semibold text-gray-900"><%= t('bookings.fines') %> (<%= fines.length %>)</h2>
   </div>
   <div class="overflow-x-auto">
     <table class="w-full">
       <thead>
         <tr class="bg-gray-50">
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Type</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Authority</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Amount</th>
-          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('bookings.date') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.type') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('bookings.authority') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('bookings.amount') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.status') %></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-200">
@@ -208,20 +266,73 @@
 </div>
 <% } %>
 
+<% if (typeof tolls !== 'undefined' && tolls.length > 0) { %>
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
+  <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+    <h2 class="text-lg font-semibold text-gray-900"><%= t('tolls.toll_charges') %> (<%= tolls.length %>)</h2>
+    <% if (typeof hasPermission === 'function' && hasPermission('tolls.create')) { %>
+    <a href="/tolls/new?booking_id=<%= booking.id %>" class="px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100">
+      <%= t('tolls.add_toll') %>
+    </a>
+    <% } %>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead>
+        <tr class="bg-gray-50">
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('tolls.toll_date') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('tolls.location') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('tolls.description') %></th>
+          <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('tolls.amount') %></th>
+          <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"><%= t('common.status') %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        <% tolls.forEach(toll => { %>
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-4 text-sm text-gray-900"><%= formatDate(toll.toll_date) %></td>
+            <td class="px-5 py-4 text-sm text-gray-600"><%= toll.location || '-' %></td>
+            <td class="px-5 py-4 text-sm text-gray-600"><%= toll.description || '-' %></td>
+            <td class="px-5 py-4 text-sm font-semibold text-gray-900 text-right"><%= formatCurrency(toll.amount) %></td>
+            <td class="px-5 py-4">
+              <% 
+                let tollStatusColor = 'bg-gray-100 text-gray-700';
+                if (toll.status === 'PAID') tollStatusColor = 'bg-green-100 text-green-700';
+                if (toll.status === 'PENDING') tollStatusColor = 'bg-yellow-100 text-yellow-700';
+                if (toll.status === 'DISPUTED') tollStatusColor = 'bg-red-100 text-red-700';
+                if (toll.status === 'WAIVED') tollStatusColor = 'bg-blue-100 text-blue-700';
+              %>
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium <%= tollStatusColor %>"><%= t('tolls.status_' + toll.status.toLowerCase()) %></span>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <tfoot class="bg-gray-50">
+        <tr>
+          <td colspan="3" class="px-5 py-3 text-right text-sm font-semibold text-gray-900"><%= t('tolls.total_tolls') %>:</td>
+          <td class="px-5 py-3 text-right text-sm font-bold text-gray-900"><%= formatCurrency(tollTotal) %></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+<% } %>
+
 <% if (booking.contract_html) { %>
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
   <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
     <div class="flex items-center gap-3">
-      <h2 class="text-lg font-semibold text-gray-900">Contract</h2>
+      <h2 class="text-lg font-semibold text-gray-900"><%= t('bookings.contract') %></h2>
       <% if (booking.contract_signed) { %>
         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
           </svg>
-          Signed
+          <%= t('bookings.signed') %>
         </span>
       <% } else { %>
-        <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Pending Signature</span>
+        <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><%= t('bookings.pending_signature') %></span>
       <% } %>
     </div>
     <div class="flex items-center gap-2">
@@ -230,20 +341,20 @@
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
           </svg>
-          Sign Contract
+          <%= t('bookings.sign_contract') %>
         </button>
       <% } %>
       <a href="/booking/<%= booking.id %>/download-contract" target="_blank" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-download-contract">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
         </svg>
-        Download
+        <%= t('bookings.download') %>
       </a>
       <button onclick="printContract()" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" data-testid="button-print-contract">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
         </svg>
-        Print
+        <%= t('bookings.print') %>
       </button>
     </div>
   </div>
@@ -254,16 +365,16 @@
     <div class="px-5 py-4 border-t border-gray-200 bg-gray-50">
       <div class="flex items-start gap-6">
         <div>
-          <p class="text-sm font-medium text-gray-700 mb-2">Customer Signature</p>
+          <p class="text-sm font-medium text-gray-700 mb-2"><%= t('bookings.customer_signature') %></p>
           <div class="bg-white border border-gray-200 rounded-lg p-2">
             <img src="<%= booking.signature_data %>" alt="Customer Signature" class="max-h-20" data-testid="img-signature"/>
           </div>
         </div>
         <div class="text-sm text-gray-600 space-y-1">
-          <p><strong>Signed by:</strong> <%= booking.signed_by || 'Customer' %></p>
-          <p><strong>Date:</strong> <%= new Date(booking.signed_at).toLocaleString() %></p>
+          <p><strong><%= t('bookings.signed_by') %>:</strong> <%= booking.signed_by || t('common.customer') %></p>
+          <p><strong><%= t('bookings.date') %>:</strong> <%= formatDateTime(booking.signed_at) %></p>
           <% if (booking.witnessed_by) { %>
-            <p><strong>Witnessed by:</strong> <%= booking.witnessed_by %></p>
+            <p><strong><%= t('bookings.witnessed_by') %>:</strong> <%= booking.witnessed_by %></p>
           <% } %>
         </div>
       </div>
@@ -276,9 +387,9 @@
     <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
       <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
     </svg>
-    <p class="text-gray-500 mb-4">No contract generated yet</p>
+    <p class="text-gray-500 mb-4"><%= t('bookings.no_contract') %></p>
     <form method="POST" action="/booking/<%= booking.id %>/generate-contract">
-      <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-generate-contract">Generate Contract</button>
+      <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" data-testid="button-generate-contract"><%= t('bookings.generate_contract') %></button>
     </form>
   </div>
 </div>
@@ -287,7 +398,7 @@
 <div id="signatureModal" class="fixed inset-0 bg-black/50 z-50 items-center justify-center hidden">
   <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4">
     <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-      <h3 class="text-lg font-semibold text-gray-900">Sign Contract</h3>
+      <h3 class="text-lg font-semibold text-gray-900"><%= t('bookings.sign_contract') %></h3>
       <button onclick="hideSignatureModal()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -297,37 +408,37 @@
     <form method="POST" action="/booking/<%= booking.id %>/sign-contract" id="signatureForm">
       <div class="p-6">
         <div class="mb-4">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Customer Name</label>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('bookings.customer_name') %></label>
           <div class="px-3 py-2 text-sm bg-gray-100 border border-gray-200 rounded-lg text-gray-900" data-testid="text-signer-name">
-            <%= typeof booking !== 'undefined' ? (booking.customer_name || 'Customer') : 'Customer' %>
+            <%= typeof booking !== 'undefined' ? (booking.customer_name || t('common.customer')) : t('common.customer') %>
           </div>
-          <p class="mt-1 text-xs text-gray-500">Customer signature will be recorded and timestamped</p>
+          <p class="mt-1 text-xs text-gray-500"><%= t('bookings.signature_note') %></p>
         </div>
         <div class="mb-4">
-          <label class="block text-sm font-medium text-gray-700 mb-2">Draw Signature Below</label>
+          <label class="block text-sm font-medium text-gray-700 mb-2"><%= t('bookings.draw_signature_below') %></label>
           <div class="relative border-2 border-dashed border-gray-300 rounded-lg bg-gray-50">
             <canvas id="signatureCanvas" width="450" height="150" class="w-full rounded-lg cursor-crosshair" data-testid="canvas-signature"></canvas>
             <button type="button" onclick="clearSignature()" class="absolute top-2 right-2 p-1.5 text-xs text-gray-500 bg-white border border-gray-200 rounded hover:bg-gray-100">
-              Clear
+              <%= t('bookings.clear_signature') %>
             </button>
           </div>
-          <p class="mt-1 text-xs text-gray-500">Use your mouse or finger to sign</p>
+          <p class="mt-1 text-xs text-gray-500"><%= t('bookings.use_mouse_or_finger') %></p>
         </div>
         <input type="hidden" name="signature_data" id="signatureData">
         <input type="hidden" name="signature_drawn" id="signatureDrawn" value="false">
       </div>
       <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
-        <button type="button" onclick="hideSignatureModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
-        <button type="submit" onclick="saveSignature()" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700" data-testid="button-submit-signature">Confirm Signature</button>
+        <button type="button" onclick="hideSignatureModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"><%= t('common.cancel') %></button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700" data-testid="button-submit-signature"><%= t('bookings.confirm_signature') %></button>
       </div>
     </form>
   </div>
 </div>
 
 <div id="damageModal" class="fixed inset-0 bg-black/50 z-50 items-center justify-center hidden">
-  <div class="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
     <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-      <h3 class="text-lg font-semibold text-gray-900">Report Damage</h3>
+      <h3 class="text-lg font-semibold text-gray-900"><%= t('bookings.report_damage') %></h3>
       <button onclick="hideDamageModal()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -337,36 +448,36 @@
     <form method="POST" action="/booking/<%= booking.id %>/damage">
       <div class="p-6 space-y-4">
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Damage Type <span class="text-red-500">*</span></label>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('bookings.damage_type') %> <span class="text-red-500">*</span></label>
           <select name="type" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-damage-type">
-            <option value="">Select type</option>
-            <option value="scratch">Scratch</option>
-            <option value="dent">Dent</option>
-            <option value="broken_window">Broken Window</option>
-            <option value="flat_tire">Flat Tire</option>
-            <option value="interior_damage">Interior Damage</option>
-            <option value="mechanical">Mechanical Issue</option>
-            <option value="other">Other</option>
+            <option value=""><%= t('bookings.select_type') %></option>
+            <option value="scratch"><%= t('bookings.damage_scratch') %></option>
+            <option value="dent"><%= t('bookings.damage_dent') %></option>
+            <option value="broken_window"><%= t('bookings.damage_broken_window') %></option>
+            <option value="flat_tire"><%= t('bookings.damage_flat_tire') %></option>
+            <option value="interior_damage"><%= t('bookings.damage_interior') %></option>
+            <option value="mechanical"><%= t('bookings.damage_mechanical') %></option>
+            <option value="other"><%= t('common.other') %></option>
           </select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
-          <textarea name="description" rows="3" placeholder="Describe the damage..." class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-damage-description"></textarea>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('bookings.description') %></label>
+          <textarea name="description" rows="3" placeholder="<%= t('bookings.describe_damage') %>" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-damage-description"></textarea>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Estimated Cost (AED)</label>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('bookings.estimated_cost') %></label>
             <input type="number" name="amount" step="0.01" min="0" value="0" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-damage-amount">
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Photo URL</label>
+            <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('bookings.photo_url') %></label>
             <input type="url" name="photo_url" placeholder="https://..." class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="input-damage-photo">
           </div>
         </div>
       </div>
       <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
-        <button type="button" onclick="hideDamageModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
-        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700" data-testid="button-submit-damage">Submit Report</button>
+        <button type="button" onclick="hideDamageModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"><%= t('common.cancel') %></button>
+        <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700" data-testid="button-submit-damage"><%= t('bookings.submit_report') %></button>
       </div>
     </form>
   </div>

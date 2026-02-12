@@ -1,0 +1,154 @@
+<div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 900px; margin: 0 auto; padding: 2rem; border: 1px solid #e5e7eb; border-radius: 8px;">
+  
+  <!-- English Section -->
+  <div style="margin-bottom: 3rem; direction: ltr;">
+    <div style="text-align: center; margin-bottom: 2rem; border-bottom: 2px solid #2563eb; padding-bottom: 1rem;">
+      <h1 style="color: #1f2937; margin: 0; font-size: 2rem;">RentOS</h1>
+      <h2 style="color: #6b7280; margin: 0.5rem 0; font-weight: normal; font-size: 1.25rem;">Car Rental Agreement</h2>
+      <p style="color: #9ca3af; margin: 0;">Contract #<%= booking.id %></p>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+      <div>
+        <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;">Customer Information</h3>
+        <p style="margin: 0.5rem 0;"><strong>Name:</strong> <%= customer?.full_name || 'N/A' %></p>
+        <p style="margin: 0.5rem 0;"><strong>Phone:</strong> <%= customer?.phone || 'N/A' %></p>
+        <p style="margin: 0.5rem 0;"><strong>Email:</strong> <%= customer?.email || 'N/A' %></p>
+        <p style="margin: 0.5rem 0;"><strong>License:</strong> <%= customer?.license_number || 'N/A' %></p>
+        <% if (customer?.license_type) { %>
+          <p style="margin: 0.5rem 0;"><strong>License Type:</strong> <%= customer.license_type %></p>
+        <% } %>
+        <% if (customer?.emirates_id_number) { %>
+          <p style="margin: 0.5rem 0;"><strong>Emirates ID:</strong> <%= customer.emirates_id_number %></p>
+        <% } %>
+        <% if (customer?.passport_number) { %>
+          <p style="margin: 0.5rem 0;"><strong>Passport:</strong> <%= customer.passport_number %></p>
+        <% } %>
+        <% if (customer?.residency_status) { %>
+          <p style="margin: 0.5rem 0;"><strong>Residency:</strong> <%= customer.residency_status %></p>
+        <% } %>
+      </div>
+      <div>
+        <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;">Vehicle Information</h3>
+        <p style="margin: 0.5rem 0;"><strong>Vehicle:</strong> <%= car?.brand || '' %> <%= car?.model || '' %></p>
+        <p style="margin: 0.5rem 0;"><strong>Year:</strong> <%= car?.year || 'N/A' %></p>
+        <p style="margin: 0.5rem 0;"><strong>Plate Number:</strong> <%= car?.plate_number || 'N/A' %></p>
+        <p style="margin: 0.5rem 0;"><strong>Category:</strong> <%= car?.category || 'N/A' %></p>
+      </div>
+    </div>
+    
+    <% if (branch) { %>
+      <div style="margin-bottom: 2rem;">
+        <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;">Branch</h3>
+        <p style="margin: 0.5rem 0;"><%= branch.name %> (<%= branch.code %>) - <%= branch.city %></p>
+      </div>
+    <% } %>
+    
+    <div style="margin-bottom: 2rem;">
+      <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;">Rental Details</h3>
+      <p style="margin: 0.5rem 0;"><strong>Rental Period:</strong> <%= formatDate(new Date(booking.start_datetime)) %> to <%= formatDate(new Date(booking.end_datetime)) %></p>
+      <p style="margin: 0.5rem 0;"><strong>Pickup:</strong> <%= booking.pickup_location || 'N/A' %></p>
+      <p style="margin: 0.5rem 0;"><strong>Dropoff:</strong> <%= booking.dropoff_location || 'N/A' %></p>
+    </div>
+    
+    <div style="margin-bottom: 2rem; background: #f9fafb; padding: 1rem; border-radius: 8px;">
+      <h3 style="color: #374151; margin-top: 0;">Payment</h3>
+      <p style="margin: 0.5rem 0;"><strong>Daily Rate:</strong> AED <%= (booking.base_daily_price || 0).toFixed(2) %></p>
+      <% if (booking.subtotal) { %>
+        <p style="margin: 0.5rem 0;"><strong>Subtotal:</strong> AED <%= booking.subtotal.toFixed(2) %></p>
+        <p style="margin: 0.5rem 0;"><strong>VAT (5%):</strong> AED <%= (booking.tax_amount || 0).toFixed(2) %></p>
+      <% } %>
+      <p style="margin: 0.5rem 0;"><strong>Total (incl. VAT):</strong> AED <%= (booking.total_price || 0).toFixed(2) %></p>
+      <p style="margin: 0.5rem 0;"><strong>Deposit:</strong> AED <%= (booking.deposit_amount || 0).toFixed(2) %></p>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #e5e7eb;">
+      <div>
+        <p style="margin: 0 0 0.5rem 0;"><strong>Customer Signature:</strong></p>
+        <div style="border-bottom: 1px solid #9ca3af; margin-top: 2rem; height: 1px;"></div>
+      </div>
+      <div>
+        <p style="margin: 0 0 0.5rem 0;"><strong>Agent Signature:</strong></p>
+        <div style="border-bottom: 1px solid #9ca3af; margin-top: 2rem; height: 1px;"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Arabic Section -->
+  <div style="margin-top: 3rem; padding-top: 3rem; border-top: 3px solid #2563eb; direction: rtl; font-family: 'Arial', sans-serif;">
+    <div style="text-align: center; margin-bottom: 2rem; border-bottom: 2px solid #2563eb; padding-bottom: 1rem;">
+      <h1 style="color: #1f2937; margin: 0; font-size: 2rem;">RentOS</h1>
+      <h2 style="color: #6b7280; margin: 0.5rem 0; font-weight: normal; font-size: 1.25rem;">عقد إيجار سيارة</h2>
+      <p style="color: #9ca3af; margin: 0;">العقد #<%= booking.id %></p>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+      <div>
+        <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;">معلومات العميل</h3>
+        <p style="margin: 0.5rem 0;"><strong>الاسم:</strong> <%= customer?.full_name || 'غير متوفر' %></p>
+        <p style="margin: 0.5rem 0;"><strong>الهاتف:</strong> <%= customer?.phone || 'غير متوفر' %></p>
+        <p style="margin: 0.5rem 0;"><strong>البريد الإلكتروني:</strong> <%= customer?.email || 'غير متوفر' %></p>
+        <p style="margin: 0.5rem 0;"><strong>الرخصة:</strong> <%= customer?.license_number || 'غير متوفر' %></p>
+        <% if (customer?.license_type) { %>
+          <p style="margin: 0.5rem 0;"><strong>نوع الرخصة:</strong> <%= customer.license_type %></p>
+        <% } %>
+        <% if (customer?.emirates_id_number) { %>
+          <p style="margin: 0.5rem 0;"><strong>الهوية الإماراتية:</strong> <%= customer.emirates_id_number %></p>
+        <% } %>
+        <% if (customer?.passport_number) { %>
+          <p style="margin: 0.5rem 0;"><strong>الجواز:</strong> <%= customer.passport_number %></p>
+        <% } %>
+        <% if (customer?.residency_status) { %>
+          <p style="margin: 0.5rem 0;"><strong>حالة الإقامة:</strong> <%= customer.residency_status %></p>
+        <% } %>
+      </div>
+      <div>
+        <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;">معلومات المركبة</h3>
+        <p style="margin: 0.5rem 0;"><strong>المركبة:</strong> <%= car?.brand || '' %> <%= car?.model || '' %></p>
+        <p style="margin: 0.5rem 0;"><strong>السنة:</strong> <%= car?.year || 'غير متوفر' %></p>
+        <p style="margin: 0.5rem 0;"><strong>رقم اللوحة:</strong> <%= car?.plate_number || 'غير متوفر' %></p>
+        <p style="margin: 0.5rem 0;"><strong>الفئة:</strong> <%= car?.category || 'غير متوفر' %></p>
+      </div>
+    </div>
+    
+    <% if (branch) { %>
+      <div style="margin-bottom: 2rem;">
+        <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;">الفرع</h3>
+        <p style="margin: 0.5rem 0;"><%= branch.name %> (<%= branch.code %>) - <%= branch.city %></p>
+      </div>
+    <% } %>
+    
+    <div style="margin-bottom: 2rem;">
+      <h3 style="color: #374151; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; margin-top: 0;">تفاصيل الإيجار</h3>
+      <p style="margin: 0.5rem 0;"><strong>فترة الإيجار:</strong> <%= formatDate(new Date(booking.start_datetime)) %> إلى <%= formatDate(new Date(booking.end_datetime)) %></p>
+      <p style="margin: 0.5rem 0;"><strong>الاستلام:</strong> <%= booking.pickup_location || 'غير متوفر' %></p>
+      <p style="margin: 0.5rem 0;"><strong>التسليم:</strong> <%= booking.dropoff_location || 'غير متوفر' %></p>
+    </div>
+    
+    <div style="margin-bottom: 2rem; background: #f9fafb; padding: 1rem; border-radius: 8px;">
+      <h3 style="color: #374151; margin-top: 0;">الدفع</h3>
+      <p style="margin: 0.5rem 0;"><strong>السعر اليومي:</strong> <%= (booking.base_daily_price || 0).toFixed(2) %> درهم</p>
+      <% if (booking.subtotal) { %>
+        <p style="margin: 0.5rem 0;"><strong>المجموع الفرعي:</strong> <%= booking.subtotal.toFixed(2) %> درهم</p>
+        <p style="margin: 0.5rem 0;"><strong>ضريبة القيمة المضافة (٥٪):</strong> <%= (booking.tax_amount || 0).toFixed(2) %> درهم</p>
+      <% } %>
+      <p style="margin: 0.5rem 0;"><strong>الإجمالي (شامل الضريبة):</strong> <%= (booking.total_price || 0).toFixed(2) %> درهم</p>
+      <p style="margin: 0.5rem 0;"><strong>التأمين:</strong> <%= (booking.deposit_amount || 0).toFixed(2) %> درهم</p>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #e5e7eb;">
+      <div>
+        <p style="margin: 0 0 0.5rem 0;"><strong>توقيع الوكيل:</strong></p>
+        <div style="border-bottom: 1px solid #9ca3af; margin-top: 2rem; height: 1px;"></div>
+      </div>
+      <div>
+        <p style="margin: 0 0 0.5rem 0;"><strong>توقيع العميل:</strong></p>
+        <div style="border-bottom: 1px solid #9ca3af; margin-top: 2rem; height: 1px;"></div>
+      </div>
+    </div>
+  </div>
+  
+  <div style="text-align: center; margin-top: 2rem; color: #9ca3af; font-size: 0.75rem;">
+    Generated on <%= formatDate(new Date()) %> | RentOS v2
+  </div>
+</div>

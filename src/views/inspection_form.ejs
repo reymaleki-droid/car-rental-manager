@@ -1,38 +1,38 @@
-<%- include('partials/header', { title: inspection ? 'Edit Inspection' : 'New Inspection', admin: admin }) %>
+<%- include('partials/header', { title: inspection ? t('inspections.edit_inspection') : t('inspections.new_inspection'), admin: admin }) %>
 
 <div class="mb-6">
   <a href="/inspections" class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900">
     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
     </svg>
-    Back to Inspections
+    <%= t('common.back_to_inspections') %>
   </a>
 </div>
 
 <div class="max-w-4xl">
   <div class="mb-6">
-    <h1 class="text-2xl font-bold text-gray-900"><%= inspection ? 'Edit Inspection #' + inspection.id : 'New Inspection' %></h1>
-    <p class="text-sm text-gray-500 mt-1">Record vehicle condition and damage assessment</p>
+    <h1 class="text-2xl font-bold text-gray-900"><%= inspection ? t('inspections.edit_inspection') + ' #' + inspection.id : t('inspections.new_inspection') %></h1>
+    <p class="text-sm text-gray-500 mt-1"><%= t('inspections.record_condition') %></p>
   </div>
 
   <form action="<%= inspection ? '/inspections/' + inspection.id : '/inspections' %>" method="POST" class="space-y-6">
     <!-- Vehicle & Booking -->
     <div class="bg-white rounded-xl border border-gray-200 p-6">
-      <h2 class="text-lg font-semibold text-gray-900 mb-4">Vehicle & Booking</h2>
+      <h2 class="text-lg font-semibold text-gray-900 mb-4"><%= t('inspections.vehicle_and_booking') %></h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle <span class="text-red-500">*</span></label>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('common.vehicle') %> <span class="text-red-500">*</span></label>
           <select name="car_id" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-car">
-            <option value="">Select Vehicle</option>
+            <option value=""><%= t('inspections.select_vehicle') %></option>
             <% cars.forEach(car => { %>
               <option value="<%= car.id %>" <%= inspection && inspection.car_id === car.id ? 'selected' : '' %>><%= car.brand %> <%= car.model %> (<%= car.plate_number %>)</option>
             <% }) %>
           </select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Linked Booking</label>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('inspections.linked_booking') %></label>
           <select name="booking_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-booking">
-            <option value="">No Booking (Standalone)</option>
+            <option value=""><%= t('inspections.no_booking_standalone') %></option>
             <% bookings.forEach(b => { %>
               <option value="<%= b.id %>" <%= inspection && inspection.booking_id === b.id ? 'selected' : '' %>>Booking #<%= b.id %> - <%= b.customer_name %></option>
             <% }) %>
@@ -43,21 +43,21 @@
 
     <!-- Inspection Type & Status -->
     <div class="bg-white rounded-xl border border-gray-200 p-6">
-      <h2 class="text-lg font-semibold text-gray-900 mb-4">Inspection Details</h2>
+      <h2 class="text-lg font-semibold text-gray-900 mb-4"><%= t('inspections.inspection_details') %></h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Type <span class="text-red-500">*</span></label>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('inspections.type') %> <span class="text-red-500">*</span></label>
           <select name="inspection_type" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-type">
-            <option value="pre_rental" <%= inspection && inspection.inspection_type === 'pre_rental' ? 'selected' : '' %>>Pre-Rental</option>
-            <option value="post_rental" <%= inspection && inspection.inspection_type === 'post_rental' ? 'selected' : '' %>>Post-Rental</option>
-            <option value="periodic" <%= inspection && inspection.inspection_type === 'periodic' ? 'selected' : '' %>>Periodic</option>
-            <option value="damage_assessment" <%= inspection && inspection.inspection_type === 'damage_assessment' ? 'selected' : '' %>>Damage Assessment</option>
+            <option value="pre_rental" <%= inspection && inspection.inspection_type === 'pre_rental' ? 'selected' : '' %>><%= t('inspections.type_pre_rental') %></option>
+            <option value="post_rental" <%= inspection && inspection.inspection_type === 'post_rental' ? 'selected' : '' %>><%= t('inspections.type_post_rental') %></option>
+            <option value="periodic" <%= inspection && inspection.inspection_type === 'periodic' ? 'selected' : '' %>><%= t('inspections.type_periodic') %></option>
+            <option value="damage_assessment" <%= inspection && inspection.inspection_type === 'damage_assessment' ? 'selected' : '' %>><%= t('inspections.type_damage_assessment') %></option>
           </select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+          <label class="block text-sm font-medium text-gray-700 mb-1"><%= t('common.status') %></label>
           <select name="status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" data-testid="select-status">
-            <option value="pending" <%= inspection && inspection.status === 'pending' ? 'selected' : '' %>>Pending</option>
+            <option value="pending" <%= inspection && inspection.status === 'pending' ? 'selected' : '' %>><%= t('filters.pending') %></option>
             <option value="in_progress" <%= inspection && inspection.status === 'in_progress' ? 'selected' : '' %>>In Progress</option>
             <option value="completed" <%= inspection && inspection.status === 'completed' ? 'selected' : '' %>>Completed</option>
           </select>
